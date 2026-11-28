@@ -33,7 +33,7 @@ Source: [UCSD Amazon Review Data (2018)](https://nijianmo.github.io/amazon/index
 
 ## Development environment
 
-Recommended initial local configuration: Python 3.10, JDK 17 and PySpark 4.0.5. Verify compatibility with the selected Google Cloud Spark runtime before deploying.
+Recommended local configuration: Python 3.10, JDK 17 and PySpark 3.5.3. This matches the Spark version used for E2/E4 and the Dataproc Serverless runtime 2.2 (Spark 3.5) used on Google Cloud (E7). Newer JDKs (21+) are not supported by Spark 3.5.
 
 Windows PowerShell (when Python 3.10 is installed):
 

@@ -1,0 +1,139 @@
+# E7 / E8 progress log
+
+**Date:** 2026-11-28 (updated the same day after the action-plan review) · **Branch:** `feature/e7-gcp` (not yet committed or pushed) · **Scope:** E7 GCP Deployment (T29–T32), E8 Benchmark & Cost (T33–T36)
+
+Project ID, bucket and billing details are kept out of Git, as with the other docs: they are in the owner's local `.env`, and the project ID is written `<PROJECT_ID>` below.
+
+## Status at a glance
+
+Nothing has run on Google Cloud yet. Code, dry runs and local tests do not complete any ticket that needs cloud evidence.
+
+| Ticket | Status | What is left |
+| --- | --- | --- |
+| T29 Shared GCP project, IAM, budget | **Mostly done, verified** | Billing export is *Enabled*; confirm its first table arrives; create the `spark-runner` service account; add teammates (optional). The empty older project is unlinked, so the budget covers all spending. |
+| T30 GCS data zones + pilot upload | **Ready, not run** | Create bucket → upload + verify tiny pilot → upload + verify E4 split |
+| T31 First managed Spark batch | **Code ready, not run** | Real smoke batch on the tiny pilot; write `deployment/gcp_smoke.md` with batch ID, state, logs, executor evidence |
+| T32 Cloud model pipeline | **Code ready, not run** | E5 `run-all` on the E4 split in the cloud; compare with local; E6 stays local (see scope) |
+| T33 Benchmark increasing sizes | Not started | Spark-native sample builder (cloud ETL), one data rule for 2M/5M/10M |
+| T34 Two resource configurations | Profiles defined, not run | Same workload on `small` (12 vCPU) and `large` (28 vCPU), sequentially |
+| T35 Billed cost + job evidence | Groundwork done | Billing export confirmation; per-run DCU usage and labels are recorded automatically |
+| T36 Performance–cost analysis | Not started | Depends on T33–T35 |
+
+---
+
+## 1. Planning
+
+- Turned the ticket plan into an E7/E8 checklist with dependencies. E7 T29–T31 could start at once. T32 needed the E5 models, which turned out to exist on `feature/e5-cli-top10` (not yet merged into `main`). All of E8 waits on T32.
+- **Where to work:** code, job submission and analysis from VS Code with the Google Cloud CLI (`gcloud`), so every run is scripted and versioned. The Cloud Console is used only for one-time setup (billing, budget, IAM) and for viewing logs and costs.
+
+## 2. GCP setup (T29)
+
+Done in this order:
+
+1. Installed the Google Cloud CLI on the owner's laptop and ran `gcloud init`.
+2. **Created a dedicated project** `<PROJECT_ID>` under the university Google organization.
+3. **Linked billing.** Free Trial, **₫7,754,701 credit (≈ US$300), 90 days left on 2026-11-28, so it ends around 2027-02-26.** All cloud runs must finish by then.
+4. **Enabled APIs:** Compute Engine, Dataproc, Cloud Storage, BigQuery.
+5. **Default region** `asia-southeast1` (Singapore) for Dataproc and Compute.
+6. **Private Google Access** on the `default` subnet in `asia-southeast1` (Dataproc Serverless needs it).
+7. **Quotas:** 32 vCPU across all regions (the binding limit), 100 in the region, 4,096 GB disk. Every batch must fit in 32 vCPU; benchmark jobs must not overlap.
+8. **Budget `amz-elec-recsys-budget`:** alerts only, monthly ₫2,500,000, emails at 50/90/100% of actual spend, this project only. "Other savings" credits unticked so the trial credit does not hide spending. A budget alert is a notification, not a cap.
+9. **Billing export:** detailed usage cost export **Enabled** into BigQuery dataset `<PROJECT_ID>:billing_export` (US), confirmed in the Billing Console. No table yet at the last check; the first data takes hours to a day.
+
+**Read-only re-check after the review** (all via `gcloud`): active project correct; billing linked; one older project shares the billing account; four APIs enabled; Private Google Access `True`; quotas 32 / 100 / 4,096 with nothing in use; IAM = owner + Google service agents, and the Compute Engine default service account has Editor. Details: [gcp_setup.md](gcp_setup.md).
+
+**Access decisions:** only members who submit jobs or read logs get GCP roles; others can get Viewer. No passwords or key files are shared. Batches should run as a dedicated `spark-runner` account (Dataproc Worker + bucket access only) instead of the broad default account; this is prepared and waiting for approval.
+
+## 3. Data decisions
+
+| Question | Answer |
+| --- | --- |
+| What does the model train on? | The **E4 split** (`data/processed/e4/`: 1,031,437 pairs = 5% of users). E5 reads only these files. |
+| Can E3's cleaned Parquet replace it? | No. E3 keeps the *latest* rating per pair, E4 the *earliest*. They are not interchangeable and E4 data is never silently replaced. |
+| What goes to the cloud first? | A 1,000-row pilot sample, then the exact E4 split, so the cloud run can be checked against local results. |
+| `ratings_enriched` (E3 + metadata, 2 GB)? | Uploaded only when needed: product titles for the demo (T37), or as the stated source of T33 samples if the original CSV stays unavailable. |
+| When is the original `Electronics.csv` needed? | For T33 samples. It is not on the owner's laptop. |
+
+**Check of `ratings_enriched`:** 20,553,480 rows in 11 files (complete); 0 duplicate pairs; 9,838,676 users and 756,489 products (identical to the E2 profile); no empty IDs; ratings 1–5; dates 1997-12-04 to 2018-10-05; 99.95% of rows have metadata. It differs from E4's rule on at most about 14,600 pairs (0.07%).
+
+## 4. Problems found and their status
+
+| Problem | Effect | Status |
+| --- | --- | --- |
+| `get_spark()` only accepted `local[...]` | Cloud jobs would crash or run on one machine | **Fixed** |
+| Folders passed through `pathlib.Path` in E5 | `gs://bucket/x` became `gs:/bucket/x` | **Fixed** (E4 left for T33) |
+| E5 printed every user's Top-10 | Millions of log lines, inflated runtime | **Fixed** (`--print-users`; cloud default 20 users) |
+| `configs/e5.json` missing on the E5 branch | E5 cannot start | **Copied** from `feature/e6-evaluation` |
+| PySpark 4.0.5 in `requirements.txt` vs Spark 3.5 for E2/E4 and Dataproc runtime 2.2 | Version mismatch | **Aligned on the branch to PySpark 3.5.3 + JDK 17** (team to confirm in review) |
+| E4 `prepare` collects the split to the driver (`toPandas()`) | Fails at 5–10M pairs | Open (T33) |
+| Local Windows: hostname rejected by Spark | Spark fails to start | Workaround documented (`SPARK_LOCAL_HOSTNAME=localhost`) |
+| Local Windows: ALS model save needs Hadoop `winutils` | Full E5 run cannot finish on Windows | Documented; run full E5 on GCP (Linux) or WSL2 |
+
+## 5. Code changes on `feature/e7-gcp`
+
+The branch starts from `feature/e5-cli-top10` (commit `efa3147`).
+
+| File | Change |
+| --- | --- |
+| [`src/common/spark_utils.py`](../src/common/spark_utils.py) | Uses the cluster when started by `spark-submit`/Dataproc; `gs://` writes always use Spark. |
+| [`src/common/storage.py`](../src/common/storage.py) | **New.** `as_path()`: local `pathlib.Path` or `RemotePath` for `gs://`, reading/writing small files through Spark's Hadoop filesystem. |
+| [`src/models/run_e5.py`](../src/models/run_e5.py), [`als.py`](../src/models/als.py) | `gs://` paths work; `--print-users N`. Local behaviour unchanged. |
+| [`configs/e5.json`](../configs/e5.json), [`configs/gcp.json`](../configs/gcp.json) | E5 config (copied); region, runtime 2.2, profiles `small`/`large`. |
+| [`deployment/gcp/submit.py`](../deployment/gcp/submit.py) | **New.** `smoke`, `e5`, `record`, `upload` (checksum-verified), `--dry-run`, `--tuned-from`. Records git commit, input version, requested and Dataproc-recorded properties, service account, state, DCU usage. |
+| [`deployment/gcp/smoke_job.py`](../deployment/gcp/smoke_job.py) | **New.** GCS read, code import, executor hosts and registered executor count, memory settings, GCS write + read-back. |
+| [`deployment/gcp/entry_e5.py`](../deployment/gcp/entry_e5.py) | **New.** E5 entry point; writes `spark_resources.json` with the resources actually received. |
+| [`deployment/gcp/make_pilot_sample.py`](../deployment/gcp/make_pilot_sample.py), [`build_package.py`](../deployment/gcp/build_package.py) | **New.** 1,000-row pilot sample with manifest; zip of `src/` for batches. |
+| [`requirements.txt`](../requirements.txt), [`README.md`](../README.md) | PySpark 3.5.3, JDK 17. |
+| [`docs/gcp_setup.md`](gcp_setup.md), [`docs/gcs_layout.md`](gcs_layout.md), [`deployment/run_gcp.md`](../deployment/run_gcp.md) | T29 record with verification, T30 layout and upload order, how to run jobs, T32 scope, local testing notes. |
+| [`tests/test_gcp_deploy.py`](../tests/test_gcp_deploy.py) | **New.** 14 tests. |
+| `.gitignore` | Ignore `dist/`; allow `results/gcp/` run and upload records. |
+
+## 6. Verification so far
+
+- **All 25 tests pass with Python 3.10, PySpark 3.5.3 and JDK 17**, including the Spark test that was skipped earlier under Java 23, the E4 audit tests and the Spark smoke test.
+- **Local E5 run after the version change:** the Popularity stage reproduced the reference **exactly** (Recall@10 0.005992012763, NDCG@10 0.002352743015, 73,221 users) and `--print-users` limited the printout. The ALS stage stopped at model saving because Windows lacks Hadoop `winutils`; ALS is verified on GCP instead.
+- **Dry runs** of `smoke`, `e5`, `test-final` and `upload` produce the expected commands.
+- **Not yet verified:** anything on Google Cloud.
+
+## 7. Response to the action-plan review
+
+| Review point | What was done |
+| --- | --- |
+| Verify project, billing, quota, APIs, network, IAM | Re-checked with read-only `gcloud` commands; results in [gcp_setup.md](gcp_setup.md) |
+| Prepayment / account-activation warning | None shown in the Billing Console (only the Free Trial banner); nothing to resolve |
+| Budget covers all projects that share the credit | The only other project was an empty auto-created "My First Project"; checked (no buckets, keys or extra services) and unlinked from billing. The budget now covers all spending. |
+| Budget alert is not a cap | Stated in gcp_setup.md |
+| Billing export enabled and receiving records | Enabled (confirmed in the Console); first table not delivered yet, to be re-checked before T35 |
+| Least-privilege submitting / batch identity | `spark-runner` service account prepared; `submit.py` reads it from `.env` and records it per batch |
+| Record actual resources, not profile values | `spark_resources.json` per E5 run, executor count and memory in the smoke summary, Dataproc-recorded properties in each run record |
+| Tiny Parquet sample before the E4 split | `make_pilot_sample.py`; smoke test defaults to it |
+| Verify uploads against manifest | `submit.py upload` compares size and MD5 per file and saves the comparison |
+| Upload `ratings_enriched` only when needed | Deferred |
+| Keep one bucket layout | Kept the existing `raw/processed/code/runs` layout; T30's `models/results/logs` live inside each run folder (explained in gcs_layout.md) |
+| E5/E6 scope of T32 | E5 (including Recall/NDCG/coverage) on the cloud; E6 statistics stay local on cloud outputs; cloud ETL comes with T33. Report wording fixed in run_gcp.md. |
+| Align Spark 3.5.x and JDK 17; re-run skipped tests | Done on the branch; 25/25 pass |
+| Run E5 and E6 locally after alignment | E5 Popularity reproduced exactly; E5 ALS blocked locally by Windows `winutils`; E6 lives on `feature/e6-evaluation` and was not re-run |
+| Keep per-user logging off by default | Cloud runs print 20 users (≈200 lines per model); local default unchanged so E5's existing behaviour and tests stay the same |
+| E3/E4 rule mismatch for T33 | One rule, stated in every benchmark manifest and applied to all sizes; E4 data never replaced silently |
+
+## 8. Notes for other teammates
+
+- **E5 owner:** `feature/e5-cli-top10` deletes `src/splitting/results/` (E4 result files) and lacks `configs/e5.json`. Both show up in this branch's diff.
+- **Everyone:** this branch moves `requirements.txt` to **PySpark 3.5.3**. Use Python 3.10 and JDK 17. Please confirm in the PR review.
+
+## 9. Next steps
+
+**Waiting on the owner (billable or account changes):**
+1. ~~Billing export and the older project~~: done (export *Enabled*; empty project unlinked).
+2. OK to create the `spark-runner` service account (free).
+3. OK to commit locally on `feature/e7-gcp`.
+4. OK to create the bucket and upload the tiny pilot and the E4 split (storage cost negligible).
+5. OK to run the smoke test, then E5 on the E4 split (rough estimate ₫2,000–5,000 each; real usage is recorded in `runs.csv`).
+6. OK to push the branch for a PR, after the cloud run works.
+
+**Then:**
+- T31: record the smoke batch in `deployment/gcp_smoke.md`.
+- T32: E5 cloud run, compare with local, run E6 locally on the downloaded outputs.
+- T33: Spark-native sample builder on Dataproc (cloud ETL) with one stated rating rule and seed; 2M/5M/10M manifests and quality summaries.
+- T34: same input, commit, parameters and seed on `small` vs `large`, sequentially, with actual allocations recorded.
+- T35–T36: cost from the billing export vs DCU-based estimates, labelled measured / estimated / unattributable; trade-off analysis from measured values only.

@@ -15,6 +15,9 @@ data/subsets/*
 outputs/
 results/*
 !results/.gitkeep
+# small GCP run records (batch IDs, state, DCU usage) are evidence for T32-T35
+!results/gcp/
+dist/
 *.parquet
 *.csv.gz
 *.json.gz
