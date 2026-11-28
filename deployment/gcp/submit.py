@@ -36,7 +36,8 @@ BATCH_ID = re.compile(r"^[a-z][a-z0-9-]{2,61}[a-z0-9]$")
 LABEL_VALUE = re.compile(r"^[a-z0-9_-]{0,63}$")
 TABLE_COLUMNS = [
     "run_id", "job", "e5_action", "phase", "profile", "vcpus", "state", "submitted_utc",
-    "create_time", "state_time", "wall_seconds", "dcu_hours", "shuffle_gb_hours",
+    "create_time", "state_time", "wall_seconds", "pending_seconds", "running_seconds",
+    "dcu_hours", "shuffle_gb_hours", "usage_reported",
     "runtime_version", "code_sha", "code_dirty", "input_uri", "input_version", "output_uri", "labels",
 ]
 
@@ -161,22 +162,46 @@ def git_info():
 
 
 def input_version(gcloud, data_uri, dry_run):
-    """Describe the input from its E4 split_manifest.json (ratings SHA-256, user sample, seed)."""
+    """Describe the input from its manifest: E4 split_manifest.json (ratings SHA-256, user sample,
+    seed) or the pilot sample's manifest.json (source SHA-256, rows)."""
     if dry_run:
         return "dry-run"
-    try:
-        manifest = json.loads(run([gcloud, "storage", "cat", f"{data_uri}/split_manifest.json"],
-                                  capture=True))
-        return (f"ratings_sha256={manifest['ratings_sha256'][:16]};"
-                f"user_bps={manifest.get('user_cohort_basis_points')};seed={manifest.get('seed')}")
-    except Exception as exc:  # recorded, never fatal
-        return f"unknown ({type(exc).__name__})"
+    if data_uri.endswith(".parquet"):
+        data_uri = data_uri.rsplit("/", 1)[0]
+    for name, describe in (
+        ("split_manifest.json", lambda m: f"ratings_sha256={m['ratings_sha256'][:16]};"
+                                          f"user_bps={m.get('user_cohort_basis_points')};seed={m.get('seed')}"),
+        ("manifest.json", lambda m: f"source={m['source']};source_sha256={m['source_sha256'][:16]};"
+                                    f"rows={m.get('rows')}"),
+    ):
+        try:
+            manifest = json.loads(run([gcloud, "storage", "cat", f"{data_uri}/{name}"], capture=True))
+            return describe(manifest)
+        except Exception:  # try the next manifest type; never fatal
+            continue
+    return "unknown (no manifest found)"
 
 
-def save_record(record, gcloud=None, bucket=None, dry_run=False):
+def sanitize(text, settings):
+    """Replace project-identifying values before a record is written into the (possibly public)
+    repository: bucket, project ID, and the Dataproc staging bucket (contains the project number).
+    Batch and run IDs stay, which is all that is needed to look a run up in the project."""
+    if settings.get("bucket"):
+        text = text.replace(settings["bucket"], "<BUCKET>")
+    if settings.get("project"):
+        text = text.replace(settings["project"], "<PROJECT_ID>")
+    return re.sub(r"dataproc-(staging|temp)-[a-z0-9-]+", r"dataproc-\1-<STAGING_BUCKET>", text)
+
+
+def unsanitize_uri(uri, settings):
+    return uri.replace("<BUCKET>", settings["bucket"])
+
+
+def save_record(record, gcloud=None, bucket=None, dry_run=False, settings=None):
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
     path = RUNS_DIR / f"{record['run_id']}.json"
-    path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    text = json.dumps(record, indent=2) + "\n"
+    path.write_text(sanitize(text, settings or {}), encoding="utf-8")
     rows = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(RUNS_DIR.glob("*.json"))]
     with RUNS_TABLE.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=TABLE_COLUMNS, extrasaction="ignore")
@@ -201,15 +226,22 @@ def refresh_from_batch(record, gcloud, settings):
     batch = json.loads(run([gcloud, "dataproc", "batches", "describe", record["run_id"],
                             f"--project={settings['project']}", f"--region={settings['region']}",
                             "--format=json"], capture=True))
-    usage = batch.get("runtimeInfo", {}).get("approximateUsage", {})
+    usage = batch.get("runtimeInfo", {}).get("approximateUsage")  # absent until Dataproc reports it
+    running_since = next((s.get("stateStartTime") for s in batch.get("stateHistory", [])
+                          if s.get("state") == "RUNNING"), None)
     record.update({
         "state": batch.get("state"),
         "state_message": batch.get("stateMessage"),
         "create_time": batch.get("createTime"),
         "state_time": batch.get("stateTime"),
         "wall_seconds": _seconds_between(batch.get("createTime", ""), batch.get("stateTime", "")),
-        "dcu_hours": round(int(usage.get("milliDcuSeconds", 0)) / 1000 / 3600, 4),
-        "shuffle_gb_hours": round(float(usage.get("shuffleStorageGbSeconds", 0)) / 3600, 4),
+        # startup (waiting for machines) vs application time, so T34 can separate them
+        "pending_seconds": _seconds_between(batch.get("createTime", ""), running_since or ""),
+        "running_seconds": _seconds_between(running_since or "", batch.get("stateTime", "")),
+        "dcu_hours": (round(int(usage.get("milliDcuSeconds", 0)) / 1000 / 3600, 4) if usage else None),
+        "shuffle_gb_hours": (round(float(usage.get("shuffleStorageGbSeconds", 0)) / 3600, 4)
+                             if usage else None),
+        "usage_reported": bool(usage),
         "driver_output_uri": batch.get("runtimeInfo", {}).get("outputUri"),
         "runtime_version": batch.get("runtimeConfig", {}).get("version", record.get("runtime_version")),
         "batch_uuid": batch.get("uuid"),
@@ -274,7 +306,7 @@ def upload_verified(gcloud, settings, local_dir, prefix, dry_run=False):
     }
     out = ROOT / "results" / "gcp" / "uploads" / (re.sub(r"[^a-z0-9-]+", "-", prefix.lower()).strip("-") + ".json")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    out.write_text(sanitize(json.dumps(summary, indent=2) + "\n", settings), encoding="utf-8")
     print(f"{len(checks)} files, all match: {summary['all_match']}  ->  {rel(out)}")
     if not summary["all_match"]:
         raise SystemExit("Upload verification failed; see the record above")
@@ -329,7 +361,9 @@ def main(argv=None):
     if args.job == "record":
         path = RUNS_DIR / f"{args.run_id}.json"
         record = json.loads(path.read_text(encoding="utf-8"))
-        save_record(refresh_from_batch(record, gcloud, settings), gcloud, bucket)
+        if str(record.get("input_version", "")).startswith("unknown"):
+            record["input_version"] = input_version(gcloud, unsanitize_uri(record["input_uri"], settings), False)
+        save_record(refresh_from_batch(record, gcloud, settings), gcloud, bucket, settings=settings)
         print(json.dumps(record, indent=2))
         return
 
@@ -393,7 +427,7 @@ def main(argv=None):
         "submitted_utc": datetime.now(timezone.utc).isoformat(), "state": "SUBMITTED",
     }
     if not args.dry_run:
-        save_record(record, gcloud, bucket)
+        save_record(record, gcloud, bucket, settings=settings)
 
     command = submit_command(
         gcloud=gcloud, settings=settings, run_id=run_id, main_uri=f"{code_uri}/{main_file.name}",
@@ -405,7 +439,7 @@ def main(argv=None):
         return
     if args.wait:
         refresh_from_batch(record, gcloud, settings)
-    save_record(record, gcloud, bucket)
+    save_record(record, gcloud, bucket, settings=settings)
     print(f"\nrun_id={run_id} state={record.get('state')} dcu_hours={record.get('dcu_hours')} "
           f"output={output_uri}\nrecord: {RUNS_DIR / (run_id + '.json')}")
     if returncode:

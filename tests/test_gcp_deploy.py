@@ -139,6 +139,16 @@ def test_upload_verification_compares_size_and_md5(tmp_path, monkeypatch):
     assert [c["match"] for c in record["checks"]] == [False, True]  # sorted: audit/map, train
 
 
+def test_committed_records_hide_project_identifiers():
+    settings = {"project": "my-proj-1", "bucket": "my-proj-1-data"}
+    text = ('{"input": "gs://my-proj-1-data/processed/e4", "sa": "spark-runner@my-proj-1.iam.gserviceaccount.com", '
+            '"out": "gs://dataproc-staging-asia-southeast1-123456789012-abcd/x", "run_id": "smoke-20261128-161602"}')
+    clean = submit.sanitize(text, settings)
+    assert "my-proj-1" not in clean and "123456789012" not in clean
+    assert "gs://<BUCKET>/processed/e4" in clean and "smoke-20261128-161602" in clean
+    assert submit.unsanitize_uri("gs://<BUCKET>/processed/e4", settings) == "gs://my-proj-1-data/processed/e4"
+
+
 def test_entry_e5_finds_output_argument():
     import entry_e5
     assert entry_e5._out_arg(["run-all", "--out", "gs://b/runs/r1/e5", "--phase", "validation"]) == "gs://b/runs/r1/e5"
