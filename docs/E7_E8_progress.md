@@ -6,14 +6,14 @@ Project ID, bucket and billing details are kept out of Git, as with the other do
 
 ## Status at a glance
 
-Nothing has run on Google Cloud yet. Code, dry runs and local tests do not complete any ticket that needs cloud evidence.
+**Update 2026-11-28 evening:** the first two Dataproc batches ran and succeeded (smoke test, then E5 on the E4 split). Evidence: [deployment/gcp_smoke.md](../deployment/gcp_smoke.md), [deployment/gcp_e5_run.md](../deployment/gcp_e5_run.md), `results/gcp/`.
 
 | Ticket | Status | What is left |
 | --- | --- | --- |
-| T29 Shared GCP project, IAM, budget | **Mostly done, verified** | Billing export is *Enabled*; confirm its first table arrives; create the `spark-runner` service account; add teammates (optional). The empty older project is unlinked, so the budget covers all spending. |
-| T30 GCS data zones + pilot upload | **Ready, not run** | Create bucket → upload + verify tiny pilot → upload + verify E4 split |
-| T31 First managed Spark batch | **Code ready, not run** | Real smoke batch on the tiny pilot; write `deployment/gcp_smoke.md` with batch ID, state, logs, executor evidence |
-| T32 Cloud model pipeline | **Code ready, not run** | E5 `run-all` on the E4 split in the cloud; compare with local; E6 stays local (see scope) |
+| T29 Shared GCP project, IAM, budget | **Done** (verified) | Confirm the billing export's first table arrives; add teammates (optional). `spark-runner` service account created and used by every batch; the empty older project is unlinked, so the budget covers all spending. |
+| T30 GCS data zones + pilot upload | **Done** | Bucket created (private, `asia-southeast1`); tiny pilot (2 files) and E4 split (11 files) uploaded and verified file by file (size + MD5) |
+| T31 First managed Spark batch | **Done** | `smoke-20261128-161602` SUCCEEDED: GCS read, code import, 2 executor hosts, GCS write + read-back |
+| T32 Cloud model pipeline | **Done for the agreed scope** | `e5-run-all-validation-20261128-162243` SUCCEEDED; Popularity and coverage match local exactly, ALS within expected variation. Optional: run E6 locally on the cloud outputs; `tune` / `test-final` in the cloud |
 | T33 Benchmark increasing sizes | Not started | Spark-native sample builder (cloud ETL), one data rule for 2M/5M/10M |
 | T34 Two resource configurations | Profiles defined, not run | Same workload on `small` (12 vCPU) and `large` (28 vCPU), sequentially |
 | T35 Billed cost + job evidence | Groundwork done | Billing export confirmation; per-run DCU usage and labels are recorded automatically |
@@ -93,7 +93,17 @@ The branch starts from `feature/e5-cli-top10` (commit `efa3147`).
 - **All 25 tests pass with Python 3.10, PySpark 3.5.3 and JDK 17**, including the Spark test that was skipped earlier under Java 23, the E4 audit tests and the Spark smoke test.
 - **Local E5 run after the version change:** the Popularity stage reproduced the reference **exactly** (Recall@10 0.005992012763, NDCG@10 0.002352743015, 73,221 users) and `--print-users` limited the printout. The ALS stage stopped at model saving because Windows lacks Hadoop `winutils`; ALS is verified on GCP instead.
 - **Dry runs** of `smoke`, `e5`, `test-final` and `upload` produce the expected commands.
-- **Not yet verified:** anything on Google Cloud.
+
+**On Google Cloud (2026-11-28):**
+
+| Run | Result | Key evidence |
+| --- | --- | --- |
+| Upload tiny pilot | 2/2 files match | `results/gcp/uploads/processed-pilot-tiny-v1.json` |
+| `smoke-20261128-161602` | SUCCEEDED, 108.9 s (71.3 startup + 37.6 running) | 1,000 rows read; 2 executors on 2 hosts; master `spark://…`, not local; write + read-back OK; ran as `spark-runner` |
+| Upload E4 split | 11/11 files match | `results/gcp/uploads/processed-e4-local-v1.json` |
+| `e5-run-all-validation-20261128-162243` | SUCCEEDED, 476.3 s (65.6 startup + 410.7 running) | Popularity Recall@10 0.005992012763 / NDCG@10 0.002352743015, **identical to local**; ALS + Popularity Recall +0.012%, NDCG −0.84%; coverage identical |
+
+Findings for E8: at about 1M pairs the 12-vCPU cloud batch took 388.9 s in-application vs about 206 s on a 2-core laptop (≈1.9× slower) plus about 1 minute of machine startup. Likely causes (GCS I/O, coordination overhead on small data, network shuffles) are to be measured in T33/T34, not assumed. Dataproc-reported usage: smoke 0.1975 DCU-hours (20.0 shuffle GB-hours), E5 1.3496 DCU-hours (136.67 shuffle GB-hours). Billed cost for T35 comes from the billing export.
 
 ## 7. Response to the action-plan review
 
@@ -123,17 +133,14 @@ The branch starts from `feature/e5-cli-top10` (commit `efa3147`).
 
 ## 9. Next steps
 
-**Waiting on the owner (billable or account changes):**
-1. ~~Billing export and the older project~~: done (export *Enabled*; empty project unlinked).
-2. OK to create the `spark-runner` service account (free).
-3. OK to commit locally on `feature/e7-gcp`.
-4. OK to create the bucket and upload the tiny pilot and the E4 split (storage cost negligible).
-5. OK to run the smoke test, then E5 on the E4 split (rough estimate ₫2,000–5,000 each; real usage is recorded in `runs.csv`).
-6. OK to push the branch for a PR, after the cloud run works.
+**Done on 2026-11-28 (owner approved):** billing export confirmed, empty project unlinked, `spark-runner` created, commits on `feature/e7-gcp`, bucket created, uploads verified, smoke and E5 batches run.
+
+**Waiting on the owner:**
+1. OK to push `feature/e7-gcp` and open a PR (the cloud runs now work).
 
 **Then:**
-- T31: record the smoke batch in `deployment/gcp_smoke.md`.
-- T32: E5 cloud run, compare with local, run E6 locally on the downloaded outputs.
+- Check the billing export table has arrived and match its rows to the two runs by `run_id` label.
+- Optional for T32: run E6 locally on the cloud E5 outputs; run `tune` and `test-final` in the cloud.
 - T33: Spark-native sample builder on Dataproc (cloud ETL) with one stated rating rule and seed; 2M/5M/10M manifests and quality summaries.
 - T34: same input, commit, parameters and seed on `small` vs `large`, sequentially, with actual allocations recorded.
 - T35–T36: cost from the billing export vs DCU-based estimates, labelled measured / estimated / unattributable; trade-off analysis from measured values only.

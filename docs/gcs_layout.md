@@ -1,6 +1,6 @@
 # Cloud Storage layout (T30)
 
-One private bucket, `gs://<BUCKET>` (named in `.env`), in `asia-southeast1`, the same region as the Spark batches. Standard storage class, uniform bucket-level access, public access prevention enforced.
+One private bucket, `gs://<BUCKET>` (named in `.env`), in `asia-southeast1`, the same region as the Spark batches. Standard storage class, uniform bucket-level access, public access prevention enforced. **Created 2026-11-28.** Uploaded and verified so far: `processed/pilot/tiny-v1/` (2/2 files match) and `processed/e4/local-v1/` (11/11 files match); runs so far under `runs/smoke-20261128-161602/` and `runs/e5-run-all-validation-20261128-162243/`.
 
 ```text
 gs://<BUCKET>/

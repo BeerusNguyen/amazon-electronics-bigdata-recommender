@@ -46,14 +46,14 @@ Every batch must fit in **32 vCPU** (driver + all executors; regional quota is 1
 | Project owner | Owner, billing admin |
 | Members who submit jobs or read logs (E7/E8) | Dataproc Editor, Storage Object Admin, Service Account User |
 | Other members (optional) | Viewer |
-| Batch identity `spark-runner` (planned, see below) | Dataproc Worker; Storage Object Admin on the project bucket only |
+| Batch identity `spark-runner` (created 2026-11-28, see below) | Dataproc Worker; Storage Object Admin on the project bucket only |
 
 - Nobody shares passwords or service-account key files. Each member signs in with their own Google account. No key file is ever created for `spark-runner`.
 - Large benchmark jobs (T33/T34) are submitted only by the E8 lead and helper, one at a time.
 
-### Least-privilege batch identity (planned, needs owner approval)
+### Least-privilege batch identity (created 2026-11-28)
 
-Batches currently would run as the Compute Engine default service account, which has the broad Editor role. The plan is a dedicated account:
+Without it, batches would run as the Compute Engine default service account, which has the broad Editor role. All batches now run as a dedicated account, created with:
 
 ```powershell
 gcloud services enable iam.googleapis.com
@@ -62,7 +62,9 @@ gcloud projects add-iam-policy-binding <PROJECT_ID> --member=serviceAccount:spar
 gcloud storage buckets add-iam-policy-binding gs://<BUCKET> --member=serviceAccount:spark-runner@<PROJECT_ID>.iam.gserviceaccount.com --role=roles/storage.objectAdmin
 ```
 
-Then add `GCP_SERVICE_ACCOUNT=spark-runner@<PROJECT_ID>.iam.gserviceaccount.com` to `.env`; `submit.py` passes it to every batch and records it.
+`GCP_SERVICE_ACCOUNT=spark-runner@<PROJECT_ID>.iam.gserviceaccount.com` is in `.env`; `submit.py` passes it to every batch and records it. Both batches so far ran as `spark-runner` (see `batch_service_account` in `results/gcp/runs/`), which also shows these two roles are enough.
+
+The bucket `gs://<BUCKET>` was created the same day: `asia-southeast1`, Standard, uniform bucket-level access, public access prevention **enforced**; no `allUsers`/`allAuthenticatedUsers` members.
 
 ## Onboarding a teammate
 
