@@ -126,6 +126,27 @@ Findings for E8: at about 1M pairs the 12-vCPU cloud batch took 388.9 s in-appli
 | Keep per-user logging off by default | Cloud runs print 20 users (≈200 lines per model); local default unchanged so E5's existing behaviour and tests stay the same |
 | E3/E4 rule mismatch for T33 | One rule, stated in every benchmark manifest and applied to all sizes; E4 data never replaced silently |
 
+## 7b. Pre-E8 check (2026-11-29)
+
+| Item | Result |
+| --- | --- |
+| `gcloud` login | Expired overnight (university re-authentication); owner signed in again |
+| Git | `feature/e7-gcp` clean; GitHub has the same commit (`fefbb52`) |
+| Batches | Both runs listed as SUCCEEDED |
+| Bucket | `code/`, `processed/e4/`, `processed/pilot/`, `runs/` present |
+| Billing export | Table exists (created 2026-11-28 16:36 UTC, updated 2026-11-29 14:16 UTC) but has **0 rows** so far. The two batches ran at 16:16–16:31 UTC, just before the table was created; if they never appear, their cost comes from the Billing Reports page and the export is used from E8 on. |
+| E4 team results (`results.rar`) | `main` split byte-identical to `data/processed/e4` (and so to the uploaded copy); `pilot` split = 81,430 / 10,628 / 10,275 = 102,333 pairs as in the E4 README; no pair in two splits, no duplicates, time boundaries respected, ID-map sizes match |
+| Tests | 26/26 pass (Python 3.10, PySpark 3.5.3, JDK 17) |
+
+**Decision for T33:** benchmark samples are built from **`ratings_enriched`** (the original CSV is not available). It holds one row per user–item pair with the **latest** rating, so samples use that rule, not E4's earliest-rating rule; this is stated in every sample manifest and applied to all sizes.
+
+**Why E4's code cannot be reused as-is for T33** (`src/splitting/`):
+- Spark does the reading, validation, user sampling and de-duplication, but then each split is pulled onto the driver with `toPandas()` and written by pandas to a local folder (`prepare_e4.py:86-91`), and the checks and the whole audit / ID-map step run in pandas on that one machine (`audit_e4.py`).
+- On Dataproc that local folder is the driver's own disk, not the bucket, so the files would be lost when the batch ends; `--csv`/`--out` are `pathlib.Path` (`run_e4.py:74-80`), which breaks `gs://`.
+- It reads only the raw CSV (`prepare_e4.py:46-47`), not Parquet.
+- The split/audit stage would run on one machine, so its T33 timing would measure pandas on the driver rather than how Spark scales.
+- Memory is not the main problem: measured 154 bytes per row in pandas, so about 1.5 GB per copy at 10M pairs against a 9.6 GB driver.
+
 ## 8. Notes for other teammates
 
 - **E5 owner:** `feature/e5-cli-top10` deletes `src/splitting/results/` (E4 result files) and lacks `configs/e5.json`. Both show up in this branch's diff.
