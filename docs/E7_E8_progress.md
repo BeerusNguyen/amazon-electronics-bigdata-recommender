@@ -135,6 +135,7 @@ Findings for E8: at about 1M pairs the 12-vCPU cloud batch took 388.9 s in-appli
 | Batches | Both runs listed as SUCCEEDED |
 | Bucket | `code/`, `processed/e4/`, `processed/pilot/`, `runs/` present |
 | Billing export | Table exists (created 2026-11-28 16:36 UTC, updated 2026-11-29 14:16 UTC) but has **0 rows** so far. The two batches ran at 16:16–16:31 UTC, just before the table was created; if they never appear, their cost comes from the Billing Reports page and the export is used from E8 on. |
+| Billing Reports (Console, 2026-11-29) | November 1–29: **₫3,677 gross cost, fully covered by trial credit (net ₫0)**. Credit remaining ₫7,751,489 of ₫7,754,701 (₫3,212 deducted so far; the ₫465 gap is most likely usage not yet applied to the balance). This total covers everything so far: both batches, storage, and BigQuery. Per-SKU split: "SKUs – this month" report. |
 | E4 team results (`results.rar`) | `main` split byte-identical to `data/processed/e4` (and so to the uploaded copy); `pilot` split = 81,430 / 10,628 / 10,275 = 102,333 pairs as in the E4 README; no pair in two splits, no duplicates, time boundaries respected, ID-map sizes match |
 | Tests | 26/26 pass (Python 3.10, PySpark 3.5.3, JDK 17) |
 
