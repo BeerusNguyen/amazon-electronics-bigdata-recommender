@@ -1,80 +1,62 @@
 # T33 Sample Builder cho E8
 
-T33 dùng module mới trong `src/benchmark/t33/`. Module này **không sửa E4** và không tái tạo lại kết quả E4 main/pilot. E4 main tiếp tục là protocol `earliest`, còn T33 mặc định đọc `ratings_enriched` của E3 với quy tắc `latest`.
+T33 dùng module `src/benchmark/t33/` (bản đầu của NguyenVanNguyen, đã chỉnh trên nhánh `feature/e7-gcp` ngày 2026-11-29). Module này **không sửa E4** và không tái tạo lại kết quả E4 main/pilot. E4 main dùng quy tắc `earliest`; T33 đọc `ratings_enriched` của E3, vốn đã giữ một dòng cho mỗi cặp user–item theo quy tắc `latest`.
 
 Vì vậy, kết quả T33 không được trình bày như thể cùng một split với E4/E5. Manifest của từng mẫu ghi rõ quy tắc này.
 
-T33 là workflow Spark/GCS dành cho Dataproc hoặc Linux có Hadoop filesystem. Trên Windows không có `winutils.exe`, Spark thường không thể ghi Parquet local; hãy chạy pilot trên Dataproc/GCS thay vì coi ổ đĩa Windows của driver là nơi lưu kết quả benchmark.
+## Thay đổi so với bản đầu (và lý do)
+
+| Thay đổi | Lý do |
+| --- | --- |
+| Lấy mẫu theo **user** (giữ toàn bộ lịch sử của user được chọn), giống E4, thay cho lấy mẫu từng cặp | Đo trên `ratings_enriched` ở mức ~2M: lấy theo cặp làm số rating/user giảm từ 2,09 còn 1,20, user có ≥5 rating từ 8,0% còn 0,67%, và tỷ lệ user Validation đã có trong Train từ 38,5% còn 14,4%. Lấy theo user giữ đúng hình dạng dữ liệu đầy đủ (2,09; 8,03%; 38,6%). Nếu lấy theo cặp, tỷ lệ warm user thay đổi theo kích thước mẫu nên benchmark so sánh dữ liệu khác nhau chứ không chỉ khối lượng khác nhau. |
+| Chọn mẫu bằng ngưỡng hash `pmod(xxhash64(user_id, seed), 1,000,000) < threshold`, bỏ `row_number()` toàn cục | `Window.orderBy` không có `partitionBy` dồn toàn bộ dữ liệu vào **một partition** (đã kiểm tra physical plan: `SinglePartition`). Lọc theo ngưỡng chạy phân tán và vẫn lồng nhau (2M ⊂ 5M ⊂ 10M). Kích thước là gần đúng (thường lệch < 0,5%); số thực tế ghi trong manifest. `--sampling-unit pair` vẫn có để đối chiếu. |
+| ID map: sort phân tán + `zipWithIndex` thay cho `row_number()` toàn cục | Cùng lý do (một partition). Kết quả vẫn sắp theo ID tăng dần, chỉ số liên tục 0…n−1, kiểu int32, giống E4 và qua được `validate_spark_id_maps` của E5. |
+| Layout giống E4: `train.parquet`, `validation.parquet`, `test.parquet`, `audit/<phase>/{user,item}_id_map.parquet` | E5 (`run_e5 --data-dir`) đọc được mẫu T33 mà không cần sửa, nên `submit.py e5` chạy thẳng trên mẫu và ghi batch ID, tài nguyên thực tế, thời gian khởi động/chạy, DCU. |
+| Chạy trên Dataproc bằng `deployment/gcp/submit.py t33-build` / `t33-validate` | Nhánh đầu dùng `get_spark()` cũ, luôn ép `local[*]`: trên Dataproc job sẽ chỉ chạy trên driver. Nhánh này đã có bản sửa `get_spark()` của E7. |
+| Manifest ghi thêm `sampling_unit`, `sampling_threshold`, `target_is_approximate`, `actual_vs_target_pct`, `build_seconds`, `layout`; `--code-commit` do `submit.py` truyền vào | Batch Dataproc không có `.git`, nên `git_commit()` sẽ trả về `unknown`. `build_seconds` cho phần ETL của T33. |
+| `--include-full`: ghi thêm toàn bộ dữ liệu thành `t33_full` | Ticket T33: "Full nếu đủ tài nguyên". |
 
 ## Điều kiện trước khi chạy
 
-- `ratings_enriched` phải là Parquet có các cột `user_id`, `product_id`, `rating`, `timestamp`.
-- Dataproc cần quyền đọc source GCS và ghi bucket output GCS.
-- Chọn rõ `--targets` là số **unique user-item pair sau deduplication** trên toàn bộ Train, Validation và Test.
-- Đặt cùng Spark resource settings, model parameters và seed cho những lượt benchmark muốn so sánh.
+- `ratings_enriched` là Parquet có các cột `user_id`, `product_id`, `rating`, `timestamp`, đã upload lên `gs://<BUCKET>/processed/ratings_enriched/v1/`.
+- `.env` có `GCP_PROJECT_ID`, `GCS_BUCKET`, `GCP_SERVICE_ACCOUNT` (xem `docs/gcp_setup.md`).
+- `--targets` là số **unique user–item pair sau deduplication** (tổng Train + Validation + Test), gần đúng vì giữ nguyên user.
+- Dùng cùng resource profile, tham số mô hình và seed cho các lượt benchmark muốn so sánh.
 
-## Tạo mẫu trên Dataproc hoặc GCS
+## Tạo và kiểm tra mẫu trên Dataproc
 
-Từ root repository, thay các URI bằng bucket của nhóm. Tên bucket không được hard-code trong source code.
-
-```bash
-python -m src.benchmark.t33.build_samples \
-  --source gs://YOUR_BUCKET/e3/ratings_enriched \
-  --out gs://YOUR_BUCKET/benchmarks/t33 \
-  --source-version "E3 commit or immutable object version" \
-  --targets 2000000 5000000 10000000 \
-  --deduplication-policy latest \
-  --seed 42 \
-  --shuffle-partitions 200
+```powershell
+python deployment/gcp/submit.py upload "<thư mục ratings_enriched>" processed/ratings_enriched/v1
+python deployment/gcp/submit.py t33-build --out processed/benchmark/t33-v1 --targets 2000000 5000000 10000000 --include-full
+python deployment/gcp/submit.py t33-validate --dataset processed/benchmark/t33-v1/t33_2m
 ```
 
-Builder chỉ dùng Spark DataFrame API để đọc Parquet, khử trùng, xếp hạng mẫu, chia thời gian, tạo mapping và ghi output. Nó không gọi `toPandas()` hoặc `collect()` trên ratings. Mỗi mẫu được lấy bằng prefix của cùng một thứ tự `xxhash64(user_id, product_id, seed)`, vì vậy 2M là tập con của 5M và 5M là tập con của 10M. Global ordering là một shuffle có chủ đích và được ghi trong manifest.
-
-Kết quả ví dụ:
+Kết quả:
 
 ```text
-gs://YOUR_BUCKET/benchmarks/t33/t33_2m/
-├── train/
-├── validation/
-├── test/
-├── mappings/
-│   ├── validation/{users,items}/
-│   └── test/{users,items}/
-└── manifest.json
+gs://<BUCKET>/processed/benchmark/t33-v1/t33_2m/
+├── train.parquet/  validation.parquet/  test.parquet/
+├── audit/
+│   ├── validation/{user,item}_id_map.parquet/
+│   ├── test/{user,item}_id_map.parquet/
+│   └── rating_distribution/        (do validator ghi)
+├── manifest.json                   (builder)
+└── validation.json                 (validator)
 ```
 
-`manifest.json` ghi source path/version, rule, seed, target và actual pair count, số user/item, cutoff UTC, code commit và các shuffle lớn.
+## Chạy E5 trên mẫu (T33, T34)
 
-## Xác thực độc lập
-
-Chạy từ batch/job khác để xác minh GCS output còn đọc được:
-
-```bash
-python -m src.benchmark.t33.validate_samples \
-  --dataset gs://YOUR_BUCKET/benchmarks/t33/t33_2m \
-  --shuffle-partitions 200
+```powershell
+python deployment/gcp/submit.py e5 --data processed/benchmark/t33-v1/t33_2m --label exp=t33
+python deployment/gcp/submit.py e5 --data processed/benchmark/t33-v1/t33_5m --profile large --label exp=t34
 ```
 
-Validator dùng Spark để kiểm tra schema bắt buộc, null/rating/timestamp không hợp lệ, duplicate pair, overlap giữa split, cutoff thời gian và mapping zero-based liên tục. Kết quả nhỏ được lưu thành `validation.json` trong dataset, không ghi đè `manifest.json`.
-Phân bố rating theo split được ghi bằng Spark tại `audit/rating_distribution/`.
+Mỗi lượt ghi vào `results/gcp/runs/<run_id>.json`: input version (từ `manifest.json`), commit, tài nguyên thực tế (`spark_resources.json`), thời gian khởi động/chạy, thời gian từng giai đoạn E5 (Popularity, ALS train, generation, metrics) và DCU-hours.
 
-## Ghi runtime E8
-
-Sau khi dataset pass validation, dùng `run_scaling.py` để đo một workload có thể gọi được. Workload nhận `(spark, dataset_path, config_dict)` và trả về dict nhỏ để ghi vào record.
-
-```bash
-python -m src.benchmark.t33.run_scaling \
-  --dataset gs://YOUR_BUCKET/benchmarks/t33/t33_2m \
-  --out gs://YOUR_BUCKET/benchmarks/t33-results \
-  --workload your_package.your_module:run_workload \
-  --run-id t33-2m-baseline \
-  --workload-config '{"top_k": 10, "seed": 42}'
-```
-
-`scaling_run.json` ghi run ID, Spark application ID, commit, cấu hình workload và elapsed time. Runtime này chỉ bao gồm workload, không bao gồm thời gian build/validate dataset.
+`run_scaling.py` (bản đầu) vẫn giữ để chạy một workload Python tùy ý, nhưng không dùng cho E5 vì `submit.py` đã ghi đủ thông tin T33–T35.
 
 ## Quy tắc so sánh
 
 - `latest` phù hợp với `ratings_enriched` hiện có. Không trộn ngầm với `earliest` trong một thí nghiệm.
-- Muốn dùng `earliest` để so sánh với E4 cần source có toàn bộ lịch sử rating, không phải E3 output đã chọn latest. Builder yêu cầu cờ xác nhận `--source-has-full-history` khi chọn rule này.
-- T33, T34 và T35 cần ghi riêng resource configuration, Dataproc batch ID, phạm vi runtime và nguồn Billing. Không tự suy diễn chi phí khi Billing Export chưa có dữ liệu.
+- Muốn dùng `earliest` để so sánh với E4 cần source có toàn bộ lịch sử rating, không phải output E3 đã chọn latest. Builder yêu cầu cờ `--source-has-full-history` khi chọn rule này.
+- T33, T34 và T35 ghi riêng resource configuration, Dataproc batch ID, phạm vi runtime và nguồn Billing. Không tự suy diễn chi phí khi chưa có dữ liệu billing.

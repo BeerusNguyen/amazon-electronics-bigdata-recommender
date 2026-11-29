@@ -161,23 +161,30 @@ def git_info():
             "code_dirty": bool(git("status", "--porcelain", "--untracked-files=no"))}
 
 
+def describe_manifest(manifest):
+    """One-line input version from an E4 split manifest, a T33 sample manifest or the pilot manifest."""
+    if "ratings_sha256" in manifest:  # E4 split_manifest.json
+        return (f"ratings_sha256={manifest['ratings_sha256'][:16]};"
+                f"user_bps={manifest.get('user_cohort_basis_points')};seed={manifest.get('seed')}")
+    if "dataset_name" in manifest:  # T33 manifest.json
+        return (f"t33={manifest['dataset_name']};pairs={manifest.get('actual_unique_pairs')};"
+                f"unit={manifest.get('sampling_unit', 'pair')};seed={manifest.get('sampling_seed')};"
+                f"rule={manifest.get('rating_deduplication_rule')};source={manifest.get('source_version')}")
+    if "source_sha256" in manifest:  # pilot manifest.json
+        return f"source={manifest['source']};source_sha256={manifest['source_sha256'][:16]};rows={manifest.get('rows')}"
+    raise ValueError("unrecognised manifest")
+
+
 def input_version(gcloud, data_uri, dry_run):
-    """Describe the input from its manifest: E4 split_manifest.json (ratings SHA-256, user sample,
-    seed) or the pilot sample's manifest.json (source SHA-256, rows)."""
+    """Describe the input from the manifest stored next to it (see describe_manifest)."""
     if dry_run:
         return "dry-run"
     if data_uri.endswith(".parquet"):
         data_uri = data_uri.rsplit("/", 1)[0]
-    for name, describe in (
-        ("split_manifest.json", lambda m: f"ratings_sha256={m['ratings_sha256'][:16]};"
-                                          f"user_bps={m.get('user_cohort_basis_points')};seed={m.get('seed')}"),
-        ("manifest.json", lambda m: f"source={m['source']};source_sha256={m['source_sha256'][:16]};"
-                                    f"rows={m.get('rows')}"),
-    ):
+    for name in ("split_manifest.json", "manifest.json"):
         try:
-            manifest = json.loads(run([gcloud, "storage", "cat", f"{data_uri}/{name}"], capture=True))
-            return describe(manifest)
-        except Exception:  # try the next manifest type; never fatal
+            return describe_manifest(json.loads(run([gcloud, "storage", "cat", f"{data_uri}/{name}"], capture=True)))
+        except Exception:  # try the next manifest name; never fatal
             continue
     return "unknown (no manifest found)"
 
@@ -317,7 +324,7 @@ def upload_verified(gcloud, settings, local_dir, prefix, dry_run=False):
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="job", required=True)
-    for name in ("smoke", "e5"):
+    for name in ("smoke", "e5", "t33-build", "t33-validate"):
         job = sub.add_parser(name)
         job.add_argument("--profile", default="small", help="Resource profile from configs/gcp.json")
         job.add_argument("--run-id", help="Default: <job>-...-<UTC timestamp>")
@@ -337,6 +344,19 @@ def parse_args(argv=None):
                     help="test-final only: copy tuning/best_validation.json from this tune run")
     e5.add_argument("--print-users", type=int, default=20)
     e5.add_argument("--shuffle-partitions", type=int, default=24)
+    build = sub.choices["t33-build"]
+    build.add_argument("--source", default="processed/ratings_enriched/v1", help="ratings_enriched prefix")
+    build.add_argument("--source-version", default="ratings_enriched-v1_20553480-pairs_verified-2026-11-28",
+                       help="no spaces/commas: passed through gcloud.cmd on Windows")
+    build.add_argument("--out", required=True, help="new parent prefix for t33_* samples, e.g. processed/benchmark/t33-v1")
+    build.add_argument("--targets", type=int, nargs="*", default=[2_000_000, 5_000_000, 10_000_000])
+    build.add_argument("--include-full", action="store_true")
+    build.add_argument("--sampling-unit", choices=("user", "pair"), default="user")
+    build.add_argument("--seed", type=int, default=42)
+    build.add_argument("--shuffle-partitions", type=int, default=200)
+    validate = sub.choices["t33-validate"]
+    validate.add_argument("--dataset", required=True, help="one sample prefix, e.g. processed/benchmark/t33-v1/t33_2m")
+    validate.add_argument("--shuffle-partitions", type=int, default=200)
     record = sub.add_parser("record", help="Refresh state/usage of an existing run")
     record.add_argument("run_id")
     upload = sub.add_parser("upload", help="Upload a local folder to the bucket and verify checksums")
@@ -372,6 +392,8 @@ def main(argv=None):
     if profile_vcpus(profile) > settings.get("project_vcpu_quota", 32):
         raise SystemExit(f"Profile {args.profile} needs {profile_vcpus(profile)} vCPU, above the project quota")
 
+    info = git_info()
+    explicit_version = None
     if args.job == "smoke":
         run_id = args.run_id or make_run_id("smoke")
         data_uri = to_uri(args.input)
@@ -380,6 +402,26 @@ def main(argv=None):
         extra_files = []
         job_args = ["--input", data_uri, "--out", output_uri, "--run-id", run_id]
         version_source = data_uri.rsplit("/", 1)[0]
+    elif args.job == "t33-build":
+        run_id = args.run_id or make_run_id("t33-build")
+        data_uri, output_uri = to_uri(args.source), to_uri(args.out)
+        main_file = ROOT / "deployment" / "gcp" / "entry_module.py"
+        extra_files = []
+        job_args = ["src.benchmark.t33.build_samples", "--source", data_uri, "--out", output_uri,
+                    "--source-version", args.source_version, "--seed", str(args.seed),
+                    "--sampling-unit", args.sampling_unit, "--code-commit", info["code_sha"],
+                    "--shuffle-partitions", str(args.shuffle_partitions), "--targets", *map(str, args.targets)]
+        if args.include_full:
+            job_args.append("--include-full")
+        version_source, explicit_version = data_uri, f"source_version={args.source_version}"
+    elif args.job == "t33-validate":
+        run_id = args.run_id or make_run_id("t33-validate", args.dataset.rstrip("/").rsplit("/", 1)[-1])
+        data_uri = output_uri = to_uri(args.dataset)
+        main_file = ROOT / "deployment" / "gcp" / "entry_module.py"
+        extra_files = []
+        job_args = ["src.benchmark.t33.validate_samples", "--dataset", data_uri,
+                    "--shuffle-partitions", str(args.shuffle_partitions)]
+        version_source = data_uri
     else:
         if args.e5_action == "test-final" and not args.tuned_from:
             raise SystemExit("test-final needs --tuned-from <run_id of a finished tune run>")
@@ -394,7 +436,6 @@ def main(argv=None):
                     "--print-users", str(args.print_users)]
         version_source = data_uri
 
-    info = git_info()
     if info["code_dirty"]:
         print("WARNING: uncommitted changes; the recorded code_sha does not fully describe this code.")
     labels = {"run_id": run_id, "job": args.job, "profile": args.profile, "code_sha": info["code_sha"][:12]}
@@ -422,7 +463,7 @@ def main(argv=None):
         "project": settings["project"], "region": settings["region"],
         "runtime_version": settings["runtime_version"], "properties": properties, "labels": labels,
         **info, "code_uri": code_uri, "input_uri": data_uri,
-        "input_version": input_version(gcloud, version_source, args.dry_run),
+        "input_version": explicit_version or input_version(gcloud, version_source, args.dry_run),
         "output_uri": output_uri, "job_args": job_args,
         "submitted_utc": datetime.now(timezone.utc).isoformat(), "state": "SUBMITTED",
     }

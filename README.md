@@ -25,6 +25,7 @@ Source: [UCSD Amazon Review Data (2018)](https://nijianmo.github.io/amazon/index
 | `src/splitting/` | E4 — time-based split and user/item mapping |
 | `src/models/` | E5 — Popularity, ALS and cold-start fallback |
 | `src/evaluation/` | E6 — Recall@10, NDCG@10, coverage |
+| `src/benchmark/t33/` | E8/T33 — Spark/GCS sample builder (user-level, nested, E4 layout) and validator |
 | `deployment/gcp/` | E7 — cloud batch jobs and deployment |
 | `scripts/`, `tests/` | Entry points, automation and tests |
 | `results/` | Small shareable summaries and charts |

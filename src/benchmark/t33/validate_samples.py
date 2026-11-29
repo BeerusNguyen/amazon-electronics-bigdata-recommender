@@ -12,11 +12,14 @@ from pyspark.sql import functions as F
 
 from src.benchmark.t33.build_samples import (
     REQUIRED_COLUMNS,
+    SPLIT_NAMES,
     TRAIN_CUTOFF,
     VALIDATION_CUTOFF,
     _write_manifest,
     join_path,
+    map_path,
     spark_path,
+    split_path,
 )
 from src.common.spark_utils import get_spark, read_parquet
 
@@ -92,7 +95,7 @@ def _validate_mapping(mapping: DataFrame, history: DataFrame, id_column: str, in
 
 def validate_dataset(spark: SparkSession, dataset_path: str) -> dict:
     """Raise on an invalid artifact and write an auditable Spark-only summary."""
-    splits = {name: read_parquet(spark, join_path(dataset_path, name)) for name in ("train", "validation", "test")}
+    splits = {name: read_parquet(spark, split_path(dataset_path, name)) for name in SPLIT_NAMES}
     report = {name: _validate_split(frame, name) for name, frame in splits.items()}
     if report["train"]["max_timestamp"] >= TRAIN_CUTOFF:
         raise ValueError("train violates its exclusive cutoff")
@@ -109,8 +112,8 @@ def validate_dataset(spark: SparkSession, dataset_path: str) -> dict:
         "test": splits["train"].unionByName(splits["validation"]),
     }
     for snapshot, history in histories.items():
-        _validate_mapping(read_parquet(spark, join_path(dataset_path, "mappings", snapshot, "users")), history, "user_id", "user_idx", f"{snapshot} user mapping")
-        _validate_mapping(read_parquet(spark, join_path(dataset_path, "mappings", snapshot, "items")), history, "product_id", "item_idx", f"{snapshot} item mapping")
+        _validate_mapping(read_parquet(spark, map_path(dataset_path, snapshot, "user")), history, "user_id", "user_idx", f"{snapshot} user mapping")
+        _validate_mapping(read_parquet(spark, map_path(dataset_path, snapshot, "item")), history, "product_id", "item_idx", f"{snapshot} item mapping")
 
     distribution = None
     for name, frame in splits.items():
@@ -120,7 +123,7 @@ def validate_dataset(spark: SparkSession, dataset_path: str) -> dict:
     report["total_pairs"] = sum(report[name]["rows"] for name in splits)
     report["validated_at_utc"] = datetime.now(timezone.utc).isoformat()
     _write_manifest(spark, dataset_path, report, filename="validation.json")
-    LOGGER.info("T33 validation passed: %,d pairs at %s", report["total_pairs"], dataset_path)
+    LOGGER.info("T33 validation passed: %s pairs at %s", f"{report['total_pairs']:,}", dataset_path)
     return report
 
 
