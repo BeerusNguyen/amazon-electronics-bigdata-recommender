@@ -139,6 +139,18 @@ Findings for E8: at about 1M pairs the 12-vCPU cloud batch took 388.9 s in-appli
 | E4 team results (`results.rar`) | `main` split byte-identical to `data/processed/e4` (and so to the uploaded copy); `pilot` split = 81,430 / 10,628 / 10,275 = 102,333 pairs as in the E4 README; no pair in two splits, no duplicates, time boundaries respected, ID-map sizes match |
 | Tests | 26/26 pass (Python 3.10, PySpark 3.5.3, JDK 17) |
 
+**Billing by SKU, November 1–29** (Console → Billing → Reports → "SKUs – this month", screenshot 2026-11-29, list prices before credits; all covered by trial credit):
+
+| SKU | Usage | Cost |
+| --- | ---: | ---: |
+| Dataproc Serverless Batch, Data Compute Unit (milli) hours, asia-southeast1 | 1,549.5 mDCU-hours = **1.5495 DCU-hours** | ₫2,965 |
+| Network Intelligence Center: Network Analyzer / Topology and Performance / Internet to Google Cloud Performance (resource hours) | 6 each | ₫171 + ₫171 + ₫124 = ₫466 |
+| 11th SKU (on page 2 of the report, not yet seen; likely Dataproc shuffle storage, 0.215 GB-months recorded) | n/a | ₫246 (by subtraction) |
+| Cloud Storage Class A / B operations, network transfer (intra-zone, Google services) | 2,166 / 2,770 ops; < 2 GiB each | ₫0 |
+| **Total** | | **₫3,677** |
+
+**Reconciliation with our run records:** the billed 1.5495 DCU-hours match the Dataproc-reported usage of the two batches (0.1975 + 1.3496 = 1.5471 DCU-hours) within **0.16%**. Effective price ₫1,913.5 per DCU-hour. Splitting the DCU cost by each run's DCU share gives ≈ ₫378 (smoke) and ≈ ₫2,582 (E5); these per-run figures are **estimates**, since the report is per SKU, not per batch. Network Intelligence Center charges (≈ 13% of the total) are an extra fee that appears automatically with the batch VMs; they cannot be attributed to a single batch from this report.
+
 **Decision for T33:** benchmark samples are built from **`ratings_enriched`** (the original CSV is not available). It holds one row per user–item pair with the **latest** rating, so samples use that rule, not E4's earliest-rating rule; this is stated in every sample manifest and applied to all sizes.
 
 **Why E4's code cannot be reused as-is for T33** (`src/splitting/`):
