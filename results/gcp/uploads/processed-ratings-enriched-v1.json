@@ -1,0 +1,120 @@
+{
+  "uploaded_utc": "2026-11-30T13:40:41.790519+00:00",
+  "local_dir": "C:\\Users\\ADMIN\\AppData\\Local\\Temp\\claude\\33a36c72847055b8\\6e9ddbe6-c0b3-4c79-8d9d-a21b65ae291b\\scratchpad\\enriched-v1",
+  "destination": "gs://<BUCKET>/processed/ratings_enriched/v1",
+  "files": 11,
+  "all_match": true,
+  "checks": [
+    {
+      "object": "gs://<BUCKET>/processed/ratings_enriched/v1/part-00000.parquet",
+      "local_bytes": 204879984,
+      "remote_bytes": 204879984,
+      "local_md5": "xZs/3I0Ad8KLQscArLaXbw==",
+      "remote_md5": null,
+      "local_crc32c": "5sn1UQ==",
+      "remote_crc32c": "5sn1UQ==",
+      "match": true
+    },
+    {
+      "object": "gs://<BUCKET>/processed/ratings_enriched/v1/part-00001.parquet",
+      "local_bytes": 212154957,
+      "remote_bytes": 212154957,
+      "local_md5": "OO+aXH/OjYv53W2XPQtjeA==",
+      "remote_md5": null,
+      "local_crc32c": "EgEfUA==",
+      "remote_crc32c": "EgEfUA==",
+      "match": true
+    },
+    {
+      "object": "gs://<BUCKET>/processed/ratings_enriched/v1/part-00002.parquet",
+      "local_bytes": 211949852,
+      "remote_bytes": 211949852,
+      "local_md5": "Gce6eZJArscLlkJPpdBa2A==",
+      "remote_md5": null,
+      "local_crc32c": "T0C9hw==",
+      "remote_crc32c": "T0C9hw==",
+      "match": true
+    },
+    {
+      "object": "gs://<BUCKET>/processed/ratings_enriched/v1/part-00003.parquet",
+      "local_bytes": 211991800,
+      "remote_bytes": 211991800,
+      "local_md5": "wJ7caayY2ECH3oQNXXrPLw==",
+      "remote_md5": null,
+      "local_crc32c": "Ouz4jA==",
+      "remote_crc32c": "Ouz4jA==",
+      "match": true
+    },
+    {
+      "object": "gs://<BUCKET>/processed/ratings_enriched/v1/part-00004.parquet",
+      "local_bytes": 204945002,
+      "remote_bytes": 204945002,
+      "local_md5": "eCUj+OE5jTu/MyUYPYUaiw==",
+      "remote_md5": null,
+      "local_crc32c": "bzDXRQ==",
+      "remote_crc32c": "bzDXRQ==",
+      "match": true
+    },
+    {
+      "object": "gs://<BUCKET>/processed/ratings_enriched/v1/part-00005.parquet",
+      "local_bytes": 212318725,
+      "remote_bytes": 212318725,
+      "local_md5": "s6wp0rwgxOMN75a8LnuJhw==",
+      "remote_md5": null,
+      "local_crc32c": "P5WwxQ==",
+      "remote_crc32c": "P5WwxQ==",
+      "match": true
+    },
+    {
+      "object": "gs://<BUCKET>/processed/ratings_enriched/v1/part-00006.parquet",
+      "local_bytes": 212327157,
+      "remote_bytes": 212327157,
+      "local_md5": "DlZeq12en4a/VN3lWmNX8A==",
+      "remote_md5": null,
+      "local_crc32c": "dAbHNA==",
+      "remote_crc32c": "dAbHNA==",
+      "match": true
+    },
+    {
+      "object": "gs://<BUCKET>/processed/ratings_enriched/v1/part-00007.parquet",
+      "local_bytes": 212149086,
+      "remote_bytes": 212149086,
+      "local_md5": "62zXy00fvnJ+lE3RQlAYIg==",
+      "remote_md5": null,
+      "local_crc32c": "ousRFg==",
+      "remote_crc32c": "ousRFg==",
+      "match": true
+    },
+    {
+      "object": "gs://<BUCKET>/processed/ratings_enriched/v1/part-00008.parquet",
+      "local_bytes": 212073277,
+      "remote_bytes": 212073277,
+      "local_md5": "J8+Yki5VrRJIclaSnHJhyg==",
+      "remote_md5": null,
+      "local_crc32c": "Kn850w==",
+      "remote_crc32c": "Kn850w==",
+      "match": true
+    },
+    {
+      "object": "gs://<BUCKET>/processed/ratings_enriched/v1/part-00009.parquet",
+      "local_bytes": 204853996,
+      "remote_bytes": 204853996,
+      "local_md5": "+p9hGo5ll1BJbzIwsU6ovQ==",
+      "remote_md5": null,
+      "local_crc32c": "Q3d2mg==",
+      "remote_crc32c": "Q3d2mg==",
+      "match": true
+    },
+    {
+      "object": "gs://<BUCKET>/processed/ratings_enriched/v1/part-00010.parquet",
+      "local_bytes": 7211568,
+      "remote_bytes": 7211568,
+      "local_md5": "G9dN0UUPuT8Ef/gXxbkF7Q==",
+      "remote_md5": "G9dN0UUPuT8Ef/gXxbkF7Q==",
+      "local_crc32c": "64xhzw==",
+      "remote_crc32c": "64xhzw==",
+      "match": true
+    }
+  ],
+  "note": "match = same size and same CRC32C (computed locally vs stored by GCS), plus same MD5 when GCS has one (large files uploaded as parallel composites have no MD5)"
+}

@@ -127,9 +127,12 @@ def test_upload_verification_compares_size_and_md5(tmp_path, monkeypatch):
     def fake_run(command, dry_run=False, capture=False, check=True):
         if "objects" in command:  # remote listing: one good object, one corrupted
             return __import__("json").dumps([
-                {"name": "processed/x/train.parquet", "size": 3, "md5_hash": submit._md5_b64(local / "train.parquet")},
-                {"name": "processed/x/audit/map.parquet", "size": 4, "md5_hash": "wrong"},
+                {"name": "processed/x/train.parquet", "size": 3, "crc32c_hash": "AAA=",
+                 "md5_hash": submit._md5_b64(local / "train.parquet")},
+                {"name": "processed/x/audit/map.parquet", "size": 4, "crc32c_hash": "AAA=", "md5_hash": "wrong"},
             ])
+        if "hash" in command:  # local CRC32C, as printed by `gcloud storage hash --skip-md5`
+            return "---\ncrc32c_hash: AAA=\ndigest_format: base64\n"
         return 0
 
     monkeypatch.setattr(submit, "run", fake_run)

@@ -296,20 +296,28 @@ def upload_verified(gcloud, settings, local_dir, prefix, dry_run=False):
         key = f"{prefix.strip('/')}/{path.relative_to(local_dir).as_posix()}"
         obj = remote.get(key, {})
         remote_md5 = obj.get("md5_hash") or obj.get("md5Hash")
+        remote_crc = obj.get("crc32c_hash") or obj.get("crc32cHash")
+        hashed = run([gcloud, "storage", "hash", rel(path), "--skip-md5"], capture=True)
+        local_crc = next((line.split(":", 1)[1].strip() for line in hashed.splitlines()
+                          if line.strip().startswith("crc32c_hash:")), None)
         checks.append({
             "object": f"gs://{settings['bucket']}/{key}",
             "local_bytes": path.stat().st_size,
             "remote_bytes": int(obj["size"]) if obj.get("size") is not None else None,
             "local_md5": _md5_b64(path),
             "remote_md5": remote_md5,
+            "local_crc32c": local_crc,
+            "remote_crc32c": remote_crc,
         })
         checks[-1]["match"] = (checks[-1]["local_bytes"] == checks[-1]["remote_bytes"]
+                               and local_crc is not None and local_crc == remote_crc
                                and (remote_md5 is None or remote_md5 == checks[-1]["local_md5"]))
     summary = {
         "uploaded_utc": datetime.now(timezone.utc).isoformat(), "local_dir": rel(local_dir),
         "destination": destination, "files": len(checks),
         "all_match": all(c["match"] for c in checks), "checks": checks,
-        "note": "remote_md5 is null for composite uploads; gcloud then verified CRC32C during the copy",
+        "note": "match = same size and same CRC32C (computed locally vs stored by GCS), plus same MD5 when "
+                "GCS has one (large files uploaded as parallel composites have no MD5)",
     }
     out = ROOT / "results" / "gcp" / "uploads" / (re.sub(r"[^a-z0-9-]+", "-", prefix.lower()).strip("-") + ".json")
     out.parent.mkdir(parents=True, exist_ok=True)
