@@ -1,0 +1,5 @@
+run_id,job,exp,sample,profile,vcpus,state,pending_seconds,running_seconds,wall_seconds,dcu_hours,est_cost_vnd,billed_cost_vnd,billed_credits_vnd,cost_source
+e5-run-all-validation-20261128-162243,e5,t32,e4_local_v1,small,12,SUCCEEDED,65.6,410.7,476.3,1.3496,2582,2802.64,-2802.64,billing export (run_id label)
+smoke-20261128-161602,smoke,,ratings.parquet,small,12,SUCCEEDED,71.3,37.6,108.9,0.1975,378,409.41,-409.41,billing export (run_id label)
+t33-build-20261130-134121,t33-build,t33,v1,small,12,SUCCEEDED,66.0,627.5,693.5,,,,,estimate: Dataproc DCU-hours x billed DCU rate (excludes network/storage fees)
+t33-validate-t33-2m-20261130-135418,t33-validate,t33,t33_2m,small,12,SUBMITTED,,,,,,,,estimate: Dataproc DCU-hours x billed DCU rate (excludes network/storage fees)
