@@ -238,8 +238,11 @@ def resource_chart(rows, path):
         ax.bar(xs, means, width=width - 0.04, color=color, edgecolor="white", linewidth=2,
                label=f"{profile} ({vcpu} vCPU), mean of {len(runs)} run(s)")
         for x, (_, key), mean in zip(xs, stages, means):
-            ax.scatter([x] * len(runs), [float(r[key]) for r in runs], s=18, color="white", edgecolor=INK, linewidth=1, zorder=3)
-            ax.text(x, mean, f"{mean:.0f}", ha="center", va="bottom", fontsize=8, color=INK)
+            values = [float(r[key]) for r in runs]
+            ax.scatter([x] * len(runs), values, s=18, color="white", edgecolor=INK, linewidth=1, zorder=3)
+            # label above the highest of bar and dots so it never sits on a dot
+            ax.annotate(f"{mean:.0f}", (x, max(values + [mean])), textcoords="offset points", xytext=(0, 5),
+                        ha="center", va="bottom", fontsize=8, color=INK)
     ax.set_xticks(range(len(stages)), [s for s, _ in stages])
     _style(ax, "Same 5M sample on two resource profiles", "seconds",
            "Bars: mean per profile; dots: individual runs")
@@ -256,17 +259,23 @@ def cost_runtime_chart(rows, path):
     if len(points) < 2:
         return
     fig, ax = plt.subplots(figsize=(8, 4.6), dpi=150)
+    names = {"t33_2m": "2M", "t33_5m": "5M", "t33_10m": "10M", "t33_full": "Full 20.6M", "e4_local_v1": "E4 1M"}
+    x_max = max(float(r["running_seconds"]) for r in points)
     for profile, color in (("small", SERIES[0]), ("large", SERIES[1])):
         mine = [r for r in points if r["profile"] == profile]
         if not mine:
             continue
         ax.scatter([float(r["running_seconds"]) for r in mine], [float(r["est_cost_vnd"]) for r in mine], s=64,
-                   color=color, edgecolor="white", linewidth=2, label=f"{profile} profile", zorder=3)
-        names = {"t33_2m": "2M", "t33_5m": "5M", "t33_10m": "10M", "t33_full": "Full 20.6M", "e4_local_v1": "E4 1M"}
-        for r in mine:
-            ax.annotate(names.get(r["sample"], r["sample"]),
-                        (float(r["running_seconds"]), float(r["est_cost_vnd"])), textcoords="offset points",
-                        xytext=(6, 4), fontsize=8, color=INK_2)
+                   color=color, edgecolor="white", linewidth=2, label=f"{profile} profile ({mine[0]['vcpus']} vCPU)",
+                   zorder=3)
+        for sample in dict.fromkeys(r["sample"] for r in mine):  # one label per sample, beside its rightmost run
+            runs = [r for r in mine if r["sample"] == sample]
+            anchor = max(runs, key=lambda r: float(r["running_seconds"]))
+            x, y = float(anchor["running_seconds"]), float(anchor["est_cost_vnd"])
+            text = names.get(sample, sample) + (f" ({len(runs)} runs)" if len(runs) > 1 else "")
+            right_edge = x > 0.8 * x_max
+            ax.annotate(text, (x, y), textcoords="offset points", xytext=(-8, 4) if right_edge else (8, 4),
+                        ha="right" if right_edge else "left", fontsize=8, color=INK_2)
     _style(ax, "Estimated cost vs running time per E5 run", "estimated cost (VND, DCU-hours x billed rate)",
            "Running time excludes machine startup; cost estimate from Dataproc-reported DCU-hours")
     ax.set_xlabel("running seconds", color=INK_2, fontsize=9)

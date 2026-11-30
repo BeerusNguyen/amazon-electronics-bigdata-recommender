@@ -1,6 +1,6 @@
 # E7 / E8 progress log
 
-**Date:** 2026-11-28 (updated the same day after the action-plan review) · **Branch:** `feature/e7-gcp` (not yet committed or pushed) · **Scope:** E7 GCP Deployment (T29–T32), E8 Benchmark & Cost (T33–T36)
+**Date:** 2026-11-28, last updated 2026-12-01 (E8 runs finished) · **Branch:** `feature/e7-gcp` (committed locally; GitHub has `fefbb52`) · **Scope:** E7 GCP Deployment (T29–T32), E8 Benchmark & Cost (T33–T36)
 
 Project ID, bucket and billing details are kept out of Git, as with the other docs: they are in the owner's local `.env`, and the project ID is written `<PROJECT_ID>` below.
 
@@ -14,10 +14,10 @@ Project ID, bucket and billing details are kept out of Git, as with the other do
 | T30 GCS data zones + pilot upload | **Done** | Bucket created (private, `asia-southeast1`); tiny pilot (2 files) and E4 split (11 files) uploaded and verified file by file (size + MD5) |
 | T31 First managed Spark batch | **Done** | `smoke-20261128-161602` SUCCEEDED: GCS read, code import, 2 executor hosts, GCS write + read-back |
 | T32 Cloud model pipeline | **Done for the agreed scope** | `e5-run-all-validation-20261128-162243` SUCCEEDED; Popularity and coverage match local exactly, ALS within expected variation. Optional: run E6 locally on the cloud outputs; `tune` / `test-final` in the cloud |
-| T33 Benchmark increasing sizes | Not started | Spark-native sample builder (cloud ETL), one data rule for 2M/5M/10M |
-| T34 Two resource configurations | Profiles defined, not run | Same workload on `small` (12 vCPU) and `large` (28 vCPU), sequentially |
-| T35 Billed cost + job evidence | Groundwork done | Billing export confirmation; per-run DCU usage and labels are recorded automatically |
-| T36 Performance–cost analysis | Not started | Depends on T33–T35 |
+| T33 Benchmark increasing sizes | **Done** | Samples 2M / 5M / 10M / full (20.6M) built and validated on Dataproc; E5 run on each (small profile). [`results/e8/scalability.csv`](../results/e8/scalability.csv) |
+| T34 Two resource configurations | **Done** | 5M sample, 2 runs each on `small` (12 vCPU) and `large` (28 vCPU), sequential. [`results/e8/resource_benchmark.csv`](../results/e8/resource_benchmark.csv) |
+| T35 Billed cost + job evidence | **Done**, billed rows pending | Method in [billing_method.md](billing_method.md); per-run DCU usage for every batch. Billing export rows for the 2026-11-30 runs had not arrived by 2026-12-01; re-run `e8_report.py` to swap estimates for billed cost. |
+| T36 Performance–cost analysis | **Done** | [benchmark_findings.md](benchmark_findings.md): 5 findings from measured values |
 
 ---
 
@@ -160,6 +160,21 @@ Findings for E8: at about 1M pairs the 12-vCPU cloud batch took 388.9 s in-appli
 - The split/audit stage would run on one machine, so its T33 timing would measure pandas on the driver rather than how Spark scales.
 - Memory is not the main problem: measured 154 bytes per row in pandas, so about 1.5 GB per copy at 10M pairs against a 9.6 GB driver.
 
+## 7c. E8 runs (2026-11-30)
+
+All batches SUCCEEDED, one at a time, as `spark-runner`. Full analysis: [benchmark_findings.md](benchmark_findings.md).
+
+| Step | Batches | Result |
+| --- | --- | --- |
+| T33 sample build (cloud ETL) | `t33-build-20261130-134121` | 4 nested user-level samples from `ratings_enriched` v1 (latest rule, seed 42): 2,002,983 / 5,007,032 / 10,007,178 / 20,553,480 pairs. 2.06 DCU-hours. |
+| T33 validation | 4 × `t33-validate-*` | Counts, no duplicate pairs, no pair in two splits, time cutoffs, ID maps: all pass |
+| T33 E5 per size (small) | 4 × `e5-run-all-validation-*` | 694 / 1,219 / 2,376 / 5,769 s in-app; full data on 12 vCPU in 96 min |
+| T34 (5M, small vs large) | 3 more E5 runs | large 2.0× faster for +18% DCU; repeats within 6.3% |
+
+**Total E8 usage:** 52.14 DCU-hours ≈ ₫99,800 list price before shuffle storage (within the ₫250k approved); covered by trial credit.
+
+**Main results:** run time grows faster than the data beyond 10M pairs because ALS Top-10 scoring compares every evaluated user with every item (≈ 330–350 s per 10¹¹ scores on 12 vCPU at all sizes; 68% of the full run). Usage is a fixed rate per running hour per vCPU, so cost = time × profile size; start-up (≈ 1 min) is not billed.
+
 ## 8. Notes for other teammates
 
 - **E5 owner:** `feature/e5-cli-top10` deletes `src/splitting/results/` (E4 result files) and lacks `configs/e5.json`. Both show up in this branch's diff.
@@ -169,12 +184,12 @@ Findings for E8: at about 1M pairs the 12-vCPU cloud batch took 388.9 s in-appli
 
 **Done on 2026-11-28 (owner approved):** billing export confirmed, empty project unlinked, `spark-runner` created, commits on `feature/e7-gcp`, bucket created, uploads verified, smoke and E5 batches run.
 
+**Done since:** billing export matched to the first two runs by `run_id` (₫3,212.05 = credit deducted); T33–T36 (section 7c).
+
 **Waiting on the owner:**
-1. OK to push `feature/e7-gcp` and open a PR (the cloud runs now work).
+1. OK to push `feature/e7-gcp` and open a PR.
 
 **Then:**
-- Check the billing export table has arrived and match its rows to the two runs by `run_id` label.
+- When the billing export has the 2026-11-30 rows: `python deployment/gcp/e8_report.py` to replace estimates with billed cost, and commit the refreshed CSVs.
 - Optional for T32: run E6 locally on the cloud E5 outputs; run `tune` and `test-final` in the cloud.
-- T33: Spark-native sample builder on Dataproc (cloud ETL) with one stated rating rule and seed; 2M/5M/10M manifests and quality summaries.
-- T34: same input, commit, parameters and seed on `small` vs `large`, sequentially, with actual allocations recorded.
-- T35–T36: cost from the billing export vs DCU-based estimates, labelled measured / estimated / unattributable; trade-off analysis from measured values only.
+- Tell the T33 teammate their builder now lives on this branch (`src/benchmark/t33/`).
