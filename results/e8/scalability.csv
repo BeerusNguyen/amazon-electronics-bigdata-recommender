@@ -1,2 +1,5 @@
-note
-no runs yet
+run_id,exp,job,sample,pairs,users,items,train_pairs,profile,vcpus,executors,executor_memory,state,etl_build_seconds,popularity_seconds,als_train_save_seconds,als_generation_eval_seconds,als_candidate_generation_seconds,metric_computation_seconds,in_app_total_seconds,pending_seconds,running_seconds,wall_seconds,dcu_hours,est_cost_vnd,evaluation_users,popularity_recall_at_10,als_plus_pop_recall_at_10,als_plus_pop_ndcg_at_10,als_user_coverage
+e5-run-all-validation-20261130-142104,t33,e5,t33_2m,2002983,957595,298555,1594512,small,12,2,9600m,SUCCEEDED,144.83,236.9,121.6,335.3,142.3,113.1,694.3,49.3,712.7,762.0,2.3437,4485,141806,0.007733,0.004926,0.001949,0.3861
+e5-run-all-validation-20261130-143446,t33,e5,t33_5m,5007032,2394612,448221,3983512,small,12,2,9600m,SUCCEEDED,104.62,294.0,175.5,749.2,509.1,137.1,1219.1,59.7,1241.2,1301.0,4.085,7817,354764,0.005957,0.003765,0.001581,0.3856
+e5-run-all-validation-20261130-145729,t33,e5,t33_10m,10007178,4789382,588681,7961690,small,12,2,9600m,SUCCEEDED,123.96,420.4,253.1,1702.3,1383.0,171.1,2376.2,60.8,2398.9,2459.7,7.8934,15104,710487,0.006198,0.003802,0.001572,0.3852
+e5-run-all-validation-20261130-153930,t33,e5,t33_full,20553480,9838676,756489,16350209,small,12,,,SUBMITTED,179.22,,,,,,,,,,,,,,,,

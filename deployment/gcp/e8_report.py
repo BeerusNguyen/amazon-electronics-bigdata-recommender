@@ -174,8 +174,9 @@ def _style(ax, title, ylabel, subtitle=None):
 def stacked_stage_chart(rows, labels, path, title, subtitle):
     import matplotlib.pyplot as plt
     stages = [("Popularity", "popularity_seconds"), ("ALS train + save", "als_train_save_seconds"),
-              ("ALS Top-10 + metrics", "als_generation_eval_seconds"), ("T33 sample build", "etl_build_seconds")]
-    fig, ax = plt.subplots(figsize=(8, 4.6), dpi=150)
+              ("ALS Top-10 + metrics", "als_generation_eval_seconds"),
+              ("T33 sample build\n(separate batch)", "etl_build_seconds")]
+    fig, ax = plt.subplots(figsize=(9, 4.6), dpi=150)
     bottoms = [0.0] * len(rows)
     for color, (name, key) in zip(SERIES, stages):
         values = [float(r[key]) if r[key] != "" else 0.0 for r in rows]
@@ -187,8 +188,9 @@ def stacked_stage_chart(rows, labels, path, title, subtitle):
         bottoms = [b + v for b, v in zip(bottoms, values)]
     for x, total in zip(labels, bottoms):
         ax.text(x, total, f"{total:.0f} s", ha="center", va="bottom", fontsize=9, color=INK)
+    ax.set_xlim(-0.75, max(len(rows), 4) - 0.25)  # keep bar width sensible with few bars
     _style(ax, title, "seconds", subtitle)
-    ax.legend(frameon=False, fontsize=8, loc="upper left", labelcolor=INK_2)
+    ax.legend(frameon=False, fontsize=8, loc="upper left", bbox_to_anchor=(1.01, 1.0), labelcolor=INK_2)
     fig.tight_layout()
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, facecolor="white")
@@ -241,7 +243,7 @@ def resource_chart(rows, path):
     ax.set_xticks(range(len(stages)), [s for s, _ in stages])
     _style(ax, "Same 5M sample on two resource profiles", "seconds",
            "Bars: mean per profile; dots: individual runs")
-    ax.legend(frameon=False, fontsize=8, loc="upper left", labelcolor=INK_2)
+    ax.legend(frameon=False, fontsize=8, loc="upper left", bbox_to_anchor=(1.01, 1.0), labelcolor=INK_2)
     fig.tight_layout()
     fig.savefig(path, facecolor="white")
     plt.close(fig)
@@ -260,14 +262,15 @@ def cost_runtime_chart(rows, path):
             continue
         ax.scatter([float(r["running_seconds"]) for r in mine], [float(r["est_cost_vnd"]) for r in mine], s=64,
                    color=color, edgecolor="white", linewidth=2, label=f"{profile} profile", zorder=3)
+        names = {"t33_2m": "2M", "t33_5m": "5M", "t33_10m": "10M", "t33_full": "Full 20.6M", "e4_local_v1": "E4 1M"}
         for r in mine:
-            ax.annotate(r["sample"].replace("t33_", "").replace("e4_local_v1", "E4 1M"),
+            ax.annotate(names.get(r["sample"], r["sample"]),
                         (float(r["running_seconds"]), float(r["est_cost_vnd"])), textcoords="offset points",
                         xytext=(6, 4), fontsize=8, color=INK_2)
     _style(ax, "Estimated cost vs running time per E5 run", "estimated cost (VND, DCU-hours x billed rate)",
            "Running time excludes machine startup; cost estimate from Dataproc-reported DCU-hours")
     ax.set_xlabel("running seconds", color=INK_2, fontsize=9)
-    ax.legend(frameon=False, fontsize=8, loc="upper left", labelcolor=INK_2)
+    ax.legend(frameon=False, fontsize=8, loc="upper left", bbox_to_anchor=(1.01, 1.0), labelcolor=INK_2)
     fig.tight_layout()
     fig.savefig(path, facecolor="white")
     plt.close(fig)
