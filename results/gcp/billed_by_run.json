@@ -1,0 +1,63 @@
+{
+  "source": "BigQuery detailed usage cost export, SUM(cost) and SUM(credits) per run_id label",
+  "currency": "VND, list price before credits",
+  "queried_utc": "2026-12-01T14:57:01+00:00",
+  "runs": {
+    "e5-run-all-validation-20261128-162243": {
+      "billed_cost_vnd": 2802.64,
+      "billed_credits_vnd": -2802.64
+    },
+    "e5-run-all-validation-20261130-142104": {
+      "billed_cost_vnd": 4861.75,
+      "billed_credits_vnd": -4861.75
+    },
+    "e5-run-all-validation-20261130-143446": {
+      "billed_cost_vnd": 8469.62,
+      "billed_credits_vnd": -8469.62
+    },
+    "e5-run-all-validation-20261130-145729": {
+      "billed_cost_vnd": 16369.17,
+      "billed_credits_vnd": -16369.17
+    },
+    "e5-run-all-validation-20261130-153930": {
+      "billed_cost_vnd": 39505.48,
+      "billed_credits_vnd": -39505.48
+    },
+    "e5-run-all-validation-20261130-171839": {
+      "billed_cost_vnd": 9587.09,
+      "billed_credits_vnd": -9587.09
+    },
+    "e5-run-all-validation-20261130-173029": {
+      "billed_cost_vnd": 7938.25,
+      "billed_credits_vnd": -7938.25
+    },
+    "e5-run-all-validation-20261130-175132": {
+      "billed_cost_vnd": 9766.58,
+      "billed_credits_vnd": -9766.58
+    },
+    "smoke-20261128-161602": {
+      "billed_cost_vnd": 409.41,
+      "billed_credits_vnd": -409.41
+    },
+    "t33-build-20261130-134121": {
+      "billed_cost_vnd": 4281.84,
+      "billed_credits_vnd": -4281.84
+    },
+    "t33-validate-t33-10m-20261130-140525": {
+      "billed_cost_vnd": 1840.07,
+      "billed_credits_vnd": -1840.07
+    },
+    "t33-validate-t33-2m-20261130-135418": {
+      "billed_cost_vnd": 1455.74,
+      "billed_credits_vnd": -1455.74
+    },
+    "t33-validate-t33-5m-20261130-135932": {
+      "billed_cost_vnd": 1668.25,
+      "billed_credits_vnd": -1668.25
+    },
+    "t33-validate-t33-full-20261130-141157": {
+      "billed_cost_vnd": 2386.06,
+      "billed_credits_vnd": -2386.06
+    }
+  }
+}

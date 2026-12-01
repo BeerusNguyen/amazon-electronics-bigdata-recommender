@@ -1,0 +1,26 @@
+{
+  "uploaded_utc": "2026-11-28T16:21:34.636455+00:00",
+  "local_dir": "dist/gcp/pilot/tiny-v1",
+  "destination": "gs://<BUCKET>/processed/pilot/tiny-v1",
+  "files": 2,
+  "all_match": true,
+  "checks": [
+    {
+      "object": "gs://<BUCKET>/processed/pilot/tiny-v1/manifest.json",
+      "local_bytes": 362,
+      "remote_bytes": 362,
+      "local_md5": "y/fJUx6IuWFHlErsc9mSoQ==",
+      "remote_md5": "y/fJUx6IuWFHlErsc9mSoQ==",
+      "match": true
+    },
+    {
+      "object": "gs://<BUCKET>/processed/pilot/tiny-v1/ratings.parquet",
+      "local_bytes": 32334,
+      "remote_bytes": 32334,
+      "local_md5": "huvWo2MlAMl271+xWP6k8g==",
+      "remote_md5": "huvWo2MlAMl271+xWP6k8g==",
+      "match": true
+    }
+  ],
+  "note": "remote_md5 is null for composite uploads; gcloud then verified CRC32C during the copy"
+}

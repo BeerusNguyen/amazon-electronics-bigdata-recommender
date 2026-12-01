@@ -10,6 +10,7 @@ from time import perf_counter
 from pyspark.sql import functions as F
 
 from src.common.spark_utils import get_spark, read_parquet, write_parquet
+from src.common.storage import as_path
 from src.evaluation.ranking_metrics import (
     ranking_metrics_by_cohort_spark,
     ranking_metrics_spark,
@@ -72,18 +73,29 @@ def _save_json(path, value):
     path.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
 
-def print_top10_recommendations(recommendations, model_name, k=10):
-    """Print deterministic Top-K recommendations for every target user."""
+def print_top10_recommendations(recommendations, model_name, k=10, max_users=None):
+    """Print deterministic Top-K recommendations for every target user.
+
+    ``max_users`` limits the printout to the first N users (sorted by user_id). Cloud runs use it:
+    printing every user sends millions of lines to the driver log and inflates measured runtime.
+    """
     if k < 1:
         raise ValueError("k must be positive")
+    if max_users is not None and max_users < 0:
+        raise ValueError("max_users must be zero or positive")
 
-    print(f"\nTOP {k} - {model_name}")
+    print(f"\nTOP {k} - {model_name}"
+          + (f" (first {max_users} users by user_id)" if max_users is not None else ""))
     print("=" * 76)
     print(f"{'user_id':24s} {'rank':>4s} {'product_id':24s} {'score':>12s} {'source':16s}")
 
     if hasattr(recommendations, "toLocalIterator"):
-        frame = (recommendations
-                 .where(F.col("rank") <= k)
+        frame = recommendations.where(F.col("rank") <= k)
+        if max_users is not None:
+            shown = (frame.select("user_id").distinct()
+                     .orderBy(F.asc("user_id")).limit(max_users))
+            frame = frame.join(F.broadcast(shown), "user_id")
+        frame = (frame
                  .select("user_id", "rank", "product_id", "score", "recommendation_source")
                  .orderBy(F.asc("user_id"), F.asc("rank"), F.asc("product_id")))
         count = 0
@@ -97,6 +109,9 @@ def print_top10_recommendations(recommendations, model_name, k=10):
     elif hasattr(recommendations, "columns"):
         frame = recommendations.copy()
         frame = frame[frame["rank"] <= k]
+        if max_users is not None:
+            shown = sorted(frame["user_id"].unique())[:max_users]
+            frame = frame[frame["user_id"].isin(shown)]
         frame = frame.sort_values(
             ["user_id", "rank", "product_id"],
             ascending=[True, True, True],
@@ -297,7 +312,7 @@ def _popularity_action(spark, args, config):
     _save_parquet(recommendations, args.out / "recommendations" / f"popularity-{args.phase}")
     _save_json(args.out / "metrics" / f"popularity-{args.phase}.json", run_metrics)
     _save_json(args.out / "metrics" / f"popularity-cohorts-{args.phase}.json", cohorts)
-    print_top10_recommendations(recommendations, "Popularity", k)
+    print_top10_recommendations(recommendations, "Popularity", k, args.print_users)
     print(json.dumps(run_metrics, indent=2))
 
 
@@ -382,9 +397,12 @@ def _generate_action(spark, args, config):
             args.out / "metrics" / f"als-cohorts-{args.phase}.json",
             combined_cohorts,
         )
-        print_top10_recommendations(als_rows, "ALS", int(config.get("top_k", 10)))
         print_top10_recommendations(
-            recommendations, "ALS + Popularity", int(config.get("top_k", 10))
+            als_rows, "ALS", int(config.get("top_k", 10)), args.print_users
+        )
+        print_top10_recommendations(
+            recommendations, "ALS + Popularity", int(config.get("top_k", 10)),
+            args.print_users,
         )
     finally:
         stages["output_writing"] = perf_counter() - write_started
@@ -531,9 +549,12 @@ def _test_final_action(spark, args, config):
         _save_parquet(recommendations, args.out / "recommendations" / "als-test")
         _save_json(args.out / "metrics" / "als-test.json", combined_record)
         _save_json(args.out / "metrics" / "als-cohorts-test.json", combined_cohorts)
-        print_top10_recommendations(als_rows, "ALS", int(config.get("top_k", 10)))
         print_top10_recommendations(
-            recommendations, "ALS + Popularity", int(config.get("top_k", 10))
+            als_rows, "ALS", int(config.get("top_k", 10)), args.print_users
+        )
+        print_top10_recommendations(
+            recommendations, "ALS + Popularity", int(config.get("top_k", 10)),
+            args.print_users,
         )
         popularity_recommendations = popularity_fallback(
             users, history.select("user_id", "product_id"), popularity,
@@ -541,7 +562,8 @@ def _test_final_action(spark, args, config):
             max(int(config.get("candidate_pool", 100)), int(config.get("top_k", 10))),
         )
         print_top10_recommendations(
-            popularity_recommendations, "Popularity", int(config.get("top_k", 10))
+            popularity_recommendations, "Popularity", int(config.get("top_k", 10)),
+            args.print_users,
         )
     finally:
         stages["output_writing"] = perf_counter() - write_started
@@ -668,10 +690,15 @@ def main(argv=None):
         choices=("popularity", "train", "generate", "run-all", "tune", "test-final"),
     )
     parser.add_argument("--phase", choices=("validation", "test"), default="validation")
-    parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA)
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUTPUT)
-    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    # as_path: local folders stay pathlib.Path; gs://... URIs keep their double slash
+    parser.add_argument("--data-dir", type=as_path, default=DEFAULT_DATA)
+    parser.add_argument("--out", type=as_path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--config", type=as_path, default=DEFAULT_CONFIG)
     parser.add_argument("--shuffle-partitions", type=int, default=24)
+    parser.add_argument(
+        "--print-users", type=int, default=None,
+        help="Print Top-K lists for only the first N users (default: all users)",
+    )
     parser.add_argument(
         "--run-id",
         default=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ"),

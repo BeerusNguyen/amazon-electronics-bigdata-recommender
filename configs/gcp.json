@@ -1,0 +1,21 @@
+{
+  "_comment": "Shared Dataproc Serverless settings. Project ID and bucket come from .env (GCP_PROJECT_ID, GCS_BUCKET), not from Git.",
+  "region": "asia-southeast1",
+  "runtime_version": "2.2",
+  "service_account": null,
+  "project_vcpu_quota": 32,
+  "profiles": {
+    "small": {
+      "_comment": "12 vCPU: 4-core driver + 2 x 4-core executors. Default for smoke tests and pilots.",
+      "driver_cores": 4,
+      "executor_cores": 4,
+      "executor_instances": 2
+    },
+    "large": {
+      "_comment": "28 vCPU: 4-core driver + 6 x 4-core executors. Second configuration for T34.",
+      "driver_cores": 4,
+      "executor_cores": 4,
+      "executor_instances": 6
+    }
+  }
+}

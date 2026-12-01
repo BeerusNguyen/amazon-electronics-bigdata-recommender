@@ -1,0 +1,28 @@
+{
+  "test": {
+    "items": 183011,
+    "max_timestamp": 1538697600,
+    "min_timestamp": 1506816000,
+    "relevant_rows": 1550223,
+    "rows": 2093188,
+    "users": 1493313
+  },
+  "total_pairs": 20553480,
+  "train": {
+    "items": 701997,
+    "max_timestamp": 1485820800,
+    "min_timestamp": 881193600,
+    "relevant_rows": 12426210,
+    "rows": 16350209,
+    "users": 8022196
+  },
+  "validated_at_utc": "2026-11-30T14:19:03.372430+00:00",
+  "validation": {
+    "items": 213820,
+    "max_timestamp": 1506729600,
+    "min_timestamp": 1485907200,
+    "relevant_rows": 1592943,
+    "rows": 2110083,
+    "users": 1460270
+  }
+}

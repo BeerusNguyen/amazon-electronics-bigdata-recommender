@@ -1,4 +1,4 @@
-pyspark==4.0.5     # engine xu ly (clean, profile, join report)
+pyspark==3.5.3     # engine xu ly. Spark 3.5 = phien ban E2/E4 da chay va = Dataproc Serverless runtime 2.2 (E7). Dung JDK 17.
 pandas>=2.2,<3.0      # ghi bao cao CSV, writer du phong, join bang ratings_enriched. KHONG dung pandas 3.x: PySpark chua ho tro day du
 pyarrow>=15.0         # doc/ghi Parquet bang pyarrow (writer du phong, ratings_enriched), bat Arrow cho toPandas()
  

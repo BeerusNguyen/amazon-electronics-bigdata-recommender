@@ -15,6 +15,11 @@ data/subsets/*
 outputs/
 results/*
 !results/.gitkeep
+# small GCP run records (batch IDs, state, DCU usage) are evidence for T32-T35
+!results/gcp/
+# E8 benchmark tables and figures (T33-T36)
+!results/e8/
+dist/
 *.parquet
 *.csv.gz
 *.json.gz

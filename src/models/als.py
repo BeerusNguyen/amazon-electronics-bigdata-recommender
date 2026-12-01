@@ -2,7 +2,6 @@
 
 import math
 from dataclasses import dataclass
-from pathlib import Path
 
 from pyspark.ml.recommendation import ALS, ALSModel
 from pyspark.sql import DataFrame
@@ -84,10 +83,10 @@ def train_als(spark, history, user_map, item_map, config=None, model_path=None):
     )
     model = estimator.fit(indexed)
     if model_path is not None:
-        model.write().overwrite().save(str(Path(model_path)))
+        model.write().overwrite().save(str(model_path))  # str(): Path() would break gs:// URIs
     return model
 
 
 def load_als(model_path):
     """Reload a previously persisted Spark ALSModel."""
-    return ALSModel.load(str(Path(model_path)))
+    return ALSModel.load(str(model_path))

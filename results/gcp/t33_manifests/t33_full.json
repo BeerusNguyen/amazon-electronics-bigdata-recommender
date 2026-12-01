@@ -1,0 +1,42 @@
+{
+  "actual_unique_pairs": 20553480,
+  "actual_vs_target_pct": 0.0,
+  "after_exact_duplicates": 20553480,
+  "available_unique_pairs": 20553480,
+  "build_seconds": {
+    "id_maps": 101.77,
+    "shared_read_validate_deduplicate": 55.2,
+    "splits": 66.98,
+    "this_sample_total": 179.22
+  },
+  "code_commit": "4defb16a08e41d4c0f085154338be7a1b4c88f84",
+  "created_at_utc": "2026-11-30T13:53:13.514614+00:00",
+  "dataset_name": "t33_full",
+  "e4_compatibility": "not equivalent to E4 main split: T33 uses latest pair selection",
+  "item_count": 756489,
+  "large_shuffle_operations": [
+    "pair deduplication window (partitioned by pair)",
+    "distinct + range-partitioned sort for ID maps"
+  ],
+  "layout": "E4-compatible: train/validation/test.parquet, audit/<phase>/{user,item}_id_map.parquet",
+  "rating_deduplication_rule": "latest",
+  "sampling_method": "pmod(xxhash64(user_id, seed), 1000000) < threshold; whole users with full history (E4 method); nested across sizes",
+  "sampling_seed": 42,
+  "sampling_threshold": 1000000,
+  "sampling_threshold_buckets": 1000000,
+  "sampling_unit": "user",
+  "source": "ratings_enriched",
+  "source_invalid_rows": 0,
+  "source_path": "gs://<BUCKET>/processed/ratings_enriched/v1",
+  "source_rows": 20553480,
+  "source_version": "ratings_enriched-v1_20553480-pairs_verified-2026-11-28",
+  "target_is_approximate": false,
+  "target_unique_pairs": 20553480,
+  "test_count": 2093188,
+  "test_cutoff": "timestamp >= 2017-10-01T00:00:00Z",
+  "train_count": 16350209,
+  "train_cutoff": "timestamp < 2017-02-01T00:00:00Z",
+  "user_count": 9838676,
+  "validation_count": 2110083,
+  "validation_cutoff": "2017-02-01T00:00:00Z <= timestamp < 2017-10-01T00:00:00Z"
+}

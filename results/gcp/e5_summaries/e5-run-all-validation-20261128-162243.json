@@ -1,0 +1,57 @@
+{
+  "run_id": "e5-run-all-validation-20261128-162243",
+  "runtime_seconds": {
+    "popularity_baseline": 130.625928494,
+    "als_training_and_save": 84.925442976,
+    "als_generation_and_evaluation": 172.894732588,
+    "generation_stages": {
+      "als_candidate_generation": 97.67411480100003,
+      "seen_filtering_and_ranking": 6.26794203999998,
+      "popularity_fallback": 8.954182569000011,
+      "final_assembly": 4.207348835999994,
+      "metric_computation": 29.600761180000006,
+      "output_writing": 10.190780279000023
+    },
+    "total": 388.93211431099996
+  },
+  "evaluation_users": 73221,
+  "relevant_users": 55265,
+  "methods": {
+    "popularity": {
+      "recall_at_k": 0.005992012763367077,
+      "ndcg_at_k": 0.0023527430154639695,
+      "user_coverage": 1.0,
+      "full_k_coverage": 1.0
+    },
+    "als": {
+      "recall_at_k": 4.523658735185018e-05,
+      "ndcg_at_k": 2.162348407835062e-05,
+      "user_coverage": 0.38632359568976116,
+      "full_k_coverage": 0.38632359568976116
+    },
+    "als_plus_popularity": {
+      "recall_at_k": 0.003747195183456832,
+      "ndcg_at_k": 0.0014529927287574944,
+      "user_coverage": 1.0,
+      "full_k_coverage": 1.0
+    }
+  },
+  "resources": {
+    "executor_count": 2,
+    "default_parallelism": 8,
+    "conf": {
+      "spark.master": "spark://gdpic-srvls-batch-c001262c-a9f9-404d-899b-a5cd083feebd-m:7077",
+      "spark.driver.cores": "4",
+      "spark.driver.memory": "9600m",
+      "spark.executor.cores": "4",
+      "spark.executor.memory": "9600m",
+      "spark.executor.memoryOverhead": "3840m",
+      "spark.executor.instances": "2",
+      "spark.dynamicAllocation.enabled": "false",
+      "spark.sql.shuffle.partitions": "24",
+      "spark.dataproc.driver.disk.size": null,
+      "spark.dataproc.executor.disk.size": null
+    },
+    "spark_version": "3.5.3"
+  }
+}

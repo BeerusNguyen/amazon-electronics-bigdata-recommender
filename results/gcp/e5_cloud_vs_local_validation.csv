@@ -1,0 +1,13 @@
+method,metric,local_e6_reference,cloud_run,abs_diff,rel_diff_pct
+popularity,recall_at_10,0.005992012763,0.00599201276337,3.67e-13,0.000
+popularity,ndcg_at_10,0.002352743015,0.00235274301546,4.64e-13,0.000
+popularity,user_coverage_ge1,1,1,0,0.000
+popularity,user_coverage_full_10,1,1,0,0.000
+als,recall_at_10,4.478422148e-05,4.52365873519e-05,4.52e-07,1.010
+als,ndcg_at_10,3.396441736e-05,2.16234840784e-05,-1.23e-05,-36.335
+als,user_coverage_ge1,0.3863235957,0.38632359569,-1.02e-11,-0.000
+als,user_coverage_full_10,0.3863235957,0.38632359569,-1.02e-11,-0.000
+als_plus_popularity,recall_at_10,0.003746742818,0.00374719518346,4.52e-07,0.012
+als_plus_popularity,ndcg_at_10,0.001465333662,0.00145299272876,-1.23e-05,-0.842
+als_plus_popularity,user_coverage_ge1,1,1,0,0.000
+als_plus_popularity,user_coverage_full_10,1,1,0,0.000

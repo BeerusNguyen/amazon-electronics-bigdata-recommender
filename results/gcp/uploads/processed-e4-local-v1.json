@@ -1,0 +1,98 @@
+{
+  "uploaded_utc": "2026-11-28T16:21:50.565729+00:00",
+  "local_dir": "data/processed/e4",
+  "destination": "gs://<BUCKET>/processed/e4/local-v1",
+  "files": 11,
+  "all_match": true,
+  "checks": [
+    {
+      "object": "gs://<BUCKET>/processed/e4/local-v1/audit/cold_start.csv",
+      "local_bytes": 1398,
+      "remote_bytes": 1398,
+      "local_md5": "Q410Jy4xkLUSWJAQE2uaTg==",
+      "remote_md5": "Q410Jy4xkLUSWJAQE2uaTg==",
+      "match": true
+    },
+    {
+      "object": "gs://<BUCKET>/processed/e4/local-v1/audit/snapshot_manifest.json",
+      "local_bytes": 795,
+      "remote_bytes": 795,
+      "local_md5": "W7ag0FhlApsVLxmq1L7JEg==",
+      "remote_md5": "W7ag0FhlApsVLxmq1L7JEg==",
+      "match": true
+    },
+    {
+      "object": "gs://<BUCKET>/processed/e4/local-v1/audit/test/item_id_map.parquet",
+      "local_bytes": 2911958,
+      "remote_bytes": 2911958,
+      "local_md5": "QDbah3dtiZZyAToySR/4JA==",
+      "remote_md5": "QDbah3dtiZZyAToySR/4JA==",
+      "match": true
+    },
+    {
+      "object": "gs://<BUCKET>/processed/e4/local-v1/audit/test/user_id_map.parquet",
+      "local_bytes": 8208477,
+      "remote_bytes": 8208477,
+      "local_md5": "i1juD70RtaGq7LvcVVZDiA==",
+      "remote_md5": "i1juD70RtaGq7LvcVVZDiA==",
+      "match": true
+    },
+    {
+      "object": "gs://<BUCKET>/processed/e4/local-v1/audit/validation/item_id_map.parquet",
+      "local_bytes": 2724823,
+      "remote_bytes": 2724823,
+      "local_md5": "eYHJk/OmYVDit2ObTkkWWQ==",
+      "remote_md5": "eYHJk/OmYVDit2ObTkkWWQ==",
+      "match": true
+    },
+    {
+      "object": "gs://<BUCKET>/processed/e4/local-v1/audit/validation/user_id_map.parquet",
+      "local_bytes": 7462198,
+      "remote_bytes": 7462198,
+      "local_md5": "P1BxsaJCxPV83JkwP1qTLQ==",
+      "remote_md5": "P1BxsaJCxPV83JkwP1qTLQ==",
+      "match": true
+    },
+    {
+      "object": "gs://<BUCKET>/processed/e4/local-v1/split_manifest.json",
+      "local_bytes": 831,
+      "remote_bytes": 831,
+      "local_md5": "mjJ1ED+izp8Eiqk2cUju6g==",
+      "remote_md5": "mjJ1ED+izp8Eiqk2cUju6g==",
+      "match": true
+    },
+    {
+      "object": "gs://<BUCKET>/processed/e4/local-v1/split_statistics.csv",
+      "local_bytes": 380,
+      "remote_bytes": 380,
+      "local_md5": "mhegFkJjHNujYoMBdSzF9A==",
+      "remote_md5": "mhegFkJjHNujYoMBdSzF9A==",
+      "match": true
+    },
+    {
+      "object": "gs://<BUCKET>/processed/e4/local-v1/test.parquet",
+      "local_bytes": 2051623,
+      "remote_bytes": 2051623,
+      "local_md5": "Pzxx1RBeOtCkO/DrIc45nA==",
+      "remote_md5": "Pzxx1RBeOtCkO/DrIc45nA==",
+      "match": true
+    },
+    {
+      "object": "gs://<BUCKET>/processed/e4/local-v1/train.parquet",
+      "local_bytes": 18474461,
+      "remote_bytes": 18474461,
+      "local_md5": "c/YD+oM+xSJHgR9eUmylqw==",
+      "remote_md5": "c/YD+oM+xSJHgR9eUmylqw==",
+      "match": true
+    },
+    {
+      "object": "gs://<BUCKET>/processed/e4/local-v1/validation.parquet",
+      "local_bytes": 2073933,
+      "remote_bytes": 2073933,
+      "local_md5": "vJyIizxfNNIvVzHnnfDqCA==",
+      "remote_md5": "vJyIizxfNNIvVzHnnfDqCA==",
+      "match": true
+    }
+  ],
+  "note": "remote_md5 is null for composite uploads; gcloud then verified CRC32C during the copy"
+}

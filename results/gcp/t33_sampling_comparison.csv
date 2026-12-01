@@ -1,0 +1,4 @@
+sample,method,pairs,users,ratings_per_user,users_with_5plus_ratings_pct,validation_users_seen_in_train_pct,validation_pairs_warm_user_and_item_pct,source,seed,measured_utc
+~2M,pair-level (xxhash64(user_id,product_id,42) threshold),2002381,1668208,1.20,0.67,14.4,13.6,ratings_enriched (20553480 pairs),42,2026-11-29
+~2M,user-level (xxhash64(user_id,42) threshold; E4 method),2002970,957586,2.09,8.03,38.6,40.1,ratings_enriched (20553480 pairs),42,2026-11-29
+full,all pairs,20553480,9838676,2.09,8.01,38.5,44.1,ratings_enriched (20553480 pairs),n/a,2026-11-29

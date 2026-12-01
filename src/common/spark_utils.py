@@ -12,13 +12,33 @@ from pyspark.sql import functions as F
 logger = logging.getLogger("spark_utils")
 
 
+def launched_by_spark_submit() -> bool:
+    """True khi Python duoc khoi dong boi spark-submit (Dataproc Serverless, cluster, spark-submit local).
+
+    Khi do JVM da chay san va master/bo nho driver da duoc spark-submit cau hinh; spark-submit
+    truyen cong gateway cho Python qua bien PYSPARK_GATEWAY_PORT.
+    """
+    return "PYSPARK_GATEWAY_PORT" in os.environ
+
+
 def get_spark(app_name: str = "amazon-electronics", shuffle_partitions: int = 64) -> SparkSession:
     """Cau hinh doc tu bien moi truong:
       SPARK_DRIVER_MEMORY : bo nho JVM, dang <so><k|m|g|t> (vd 4g, 6g, 512m). Mac dinh 4g. KHONG dung '6gb'.
       SPARK_MASTER        : so core song song: local[*] (mac dinh), local[4], local[2]...
     Bo nho JVM duoc CHIA cho cac task chay dong thoi, nen nhieu core + it RAM de gay OutOfMemoryError.
     Gia tri sai dinh dang bi bao ro rang (thay vi loi JAVA_GATEWAY_EXITED kho hieu).
+
+    Chay tren cloud (spark-submit, Dataproc Serverless) va khong dat SPARK_MASTER: KHONG ep master local,
+    dung master/tai nguyen do spark-submit cung cap, neu khong job chi chay tren mot may driver.
     """
+    if launched_by_spark_submit() and not os.environ.get("SPARK_MASTER"):
+        return (
+            SparkSession.builder.appName(app_name)
+            .config("spark.sql.shuffle.partitions", str(shuffle_partitions))
+            .config("spark.sql.session.timeZone", "UTC")
+            .config("spark.sql.execution.arrow.pyspark.enabled", "true")
+            .getOrCreate()
+        )
     memory = os.environ.get("SPARK_DRIVER_MEMORY", "4g").strip()
     master = os.environ.get("SPARK_MASTER", "local[*]").strip()
     if not re.fullmatch(r"\d+[kKmMgGtT]", memory):
@@ -63,7 +83,10 @@ def write_parquet(df: DataFrame, path: str, writer: str = "auto", num_files: int
     writer="pandas" : ghi bang pyarrow, khong can Hadoop/winutils. Neu num_files > 1, du lieu duoc chia
                       thanh num_files phan va moi phan duoc toPandas() rieng => khong phai nap het vao RAM.
     writer="auto"   : thu Spark truoc; loi (thuong la Hadoop tren Windows) thi chuyen sang pandas.
+    Duong dan URI (gs://...) luon ghi bang Spark: duong du phong pandas chi ghi duoc ra dia local.
     """
+    if "://" in path:
+        writer = "spark"
     if writer in ("spark", "auto"):
         try:
             out = df.coalesce(num_files) if num_files else df
