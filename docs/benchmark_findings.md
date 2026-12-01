@@ -8,7 +8,7 @@ What the cloud benchmark measured, and what it means for running this recommende
 | Figures | [`results/e8/figures/`](../results/e8/figures/) |
 | Raw run records | `results/gcp/runs/<run_id>.json` (Dataproc state, timings, DCU usage, properties), `results/gcp/e5_summaries/<run_id>.json` (E5's own timers and metrics) |
 | Samples | `results/gcp/t33_manifests/` (counts, thresholds, build times, validation) and [T33_SAMPLE_BUILDER.md](T33_SAMPLE_BUILDER.md) |
-| How cost is measured | [billing_method.md](billing_method.md) |
+| How cost is measured | [billing_method.md](billing_method.md); billed cost per run saved in `results/gcp/billed_by_run.json` |
 
 ## What was run
 
@@ -24,12 +24,12 @@ What the cloud benchmark measured, and what it means for running this recommende
 
 Small profile (12 vCPU), one run per size:
 
-| Sample | Pairs | Users | Items | In-app seconds | Seconds per million pairs | DCU-hours | Est. cost (₫) |
+| Sample | Pairs | Users | Items | In-app seconds | Seconds per million pairs | DCU-hours | Billed cost (₫) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2M | 2,002,983 | 957,595 | 298,555 | 694 | 347 | 2.34 | 4,485 |
-| 5M | 5,007,032 | 2,394,612 | 448,221 | 1,219 | 244 | 4.09 | 7,817 |
-| 10M | 10,007,178 | 4,789,382 | 588,681 | 2,376 | 237 | 7.89 | 15,104 |
-| Full | 20,553,480 | 9,838,676 | 756,489 | 5,769 | 281 | 19.06 | 36,463 |
+| 2M | 2,002,983 | 957,595 | 298,555 | 694 | 347 | 2.34 | 4,862 |
+| 5M | 5,007,032 | 2,394,612 | 448,221 | 1,219 | 244 | 4.09 | 8,470 |
+| 10M | 10,007,178 | 4,789,382 | 588,681 | 2,376 | 237 | 7.89 | 16,369 |
+| Full | 20,553,480 | 9,838,676 | 756,489 | 5,769 | 281 | 19.06 | 39,505 |
 
 - **2M → 5M:** 2.5× the data, 1.76× the time. Fixed costs (Spark start-up inside the job, model save/reload, small shuffles) dominate small runs.
 - **5M → 10M:** 2.0× the data, 1.95× the time, close to linear.
@@ -76,22 +76,22 @@ Same 5M sample, code, config and seed; two runs per profile, one at a time. The 
 | Pending (start-up) | 57 s | 58 s | same |
 | Wall | 1,260 s | 666 s | 1.89× |
 | DCU-hours | 3.96 | 4.67 | 0.85× (large costs **+18%**) |
-| Est. cost | ₫7,571 | ₫8,929 | |
+| Billed cost | ₫8,204 | ₫9,677 | 0.85× |
 
 - **The speed-up is real but not proportional.** 2.33× the vCPU (3× the executor cores, since the driver stays at 4) gives 2.0× the speed, which is 86% of the ideal per vCPU. Because usage is billed per vCPU-hour (Finding 4), anything short of a perfect speed-up costs more: here, +18%.
 - **The bottleneck gains most.** Candidate scoring (independent dot products per user) speeds up 2.48×; Popularity, which is a few short shuffles with fixed overhead, only 1.62×.
 - **Start-up does not shrink** with more machines (≈ 58 s either way), so the wall-time gain (1.89×) is a little smaller than the running-time gain.
 - **Run-to-run noise:** the two `small` runs differ by 6.3% (1,219 vs 1,144 s) and the two `large` runs by 1.8%. Differences below about 6% between single runs should not be read as real.
 
-**Choice:** `large` when time matters (a 5M run in 10 minutes instead of 20, for ≈ ₫1,400 more); `small` when cost matters or the quota is shared. Figure: [`t34_resource_profiles.png`](../results/e8/figures/t34_resource_profiles.png).
+**Choice:** `large` when time matters (a 5M run in 10 minutes instead of 20, for ≈ ₫1,500 more); `small` when cost matters or the quota is shared. Figure: [`t34_resource_profiles.png`](../results/e8/figures/t34_resource_profiles.png).
 
 ## Finding 4: cost is running time × profile rate; start-up is a fixed overhead
 
 - **Usage tracks running time exactly.** Every small-profile batch longer than a minute used **11.82–11.85 DCU per running hour** (11 batches: E5, sample build, validation) and both large batches **27.65 DCU per running hour**, which is 28/12 × 11.85. Data size does not change the rate; only time and vCPU do. Dataproc's per-batch usage matched the billed SKU total within 0.16% ([billing_method.md](billing_method.md)).
 - **Shuffle storage is also time-based:** about 400 GB-hours per machine per running hour (1,200 on small with 3 machines, 2,800 on large with 7) at every size. It is provisioned capacity, not the amount of data shuffled.
 - **Start-up:** 49–86 s pending per batch (median ≈ 60 s), paid in wall time but not in DCU. That is 6.5% of the 2M run's wall time and 1.1% of the full run's. The 38-second smoke batch was charged 0.1975 DCU-hours (≈ 60 s × 11.85 DCU), which matches a one-minute minimum charge per batch.
-- **Billed vs estimate:** for the two runs the billing export has so far, billed cost (DCU + shuffle storage) is 8.5% above the DCU-only estimate. Rows for later runs are filled in when the export catches up.
-- **What it cost:** all 12 E8 batches (sample build, 4 validations, 4 E5 sizes, 3 extra T34 runs) used **52.14 DCU-hours ≈ ₫99,800** at list price, before shuffle storage (≈ +8.5%, so ≈ ₫108,000 billed). The full 20.6M run alone was 19.06 DCU-hours ≈ ₫36,463. E7 added 1.55 DCU-hours (₫3,212 billed). All of it was covered by the Free Trial credit (₫0 paid). Figure: [`t35_cost_vs_runtime.png`](../results/e8/figures/t35_cost_vs_runtime.png).
+- **Billed vs estimate:** for all 14 batches, billed cost (DCU + shuffle storage, from the billing export) is **8.3–8.6%** above the DCU-only estimate. Shuffle storage is charged by time too, and both profiles provision the same disk per vCPU, so the gap is the same for every batch.
+- **What it cost:** all 12 E8 batches (sample build, 4 validations, 4 E5 sizes, 3 extra T34 runs) used **52.14 DCU-hours, billed ₫108,130** at list price. The full 20.6M run alone was ₫39,505. E7 added ₫3,212, so E7 + E8 together come to **₫111,342**. All of it was covered by the Free Trial credit (₫0 paid). Figure: [`t35_cost_vs_runtime.png`](../results/e8/figures/t35_cost_vs_runtime.png). Figure: [`t35_cost_vs_runtime.png`](../results/e8/figures/t35_cost_vs_runtime.png).
 
 ## Finding 5: results stay consistent across sizes (sanity check)
 

@@ -12,6 +12,7 @@ Outputs:
   results/e8/resource_benchmark.csv   T34: the 5M sample on the small and large profiles
   results/e8/cost_report.csv          T35: every batch, usage, DCU-based estimate, billed cost if exported
   results/e8/figures/*.png
+  results/gcp/billed_by_run.json      copy of the billed cost per run_id (used by --no-fetch)
 
 Run from the repository root:  python deployment/gcp/e8_report.py [--no-fetch]
 """
@@ -20,6 +21,7 @@ import csv
 import json
 import sys
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -29,6 +31,7 @@ import submit  # noqa: E402  (settings, gcloud helpers, sanitizing)
 RUNS = ROOT / "results" / "gcp" / "runs"
 MANIFESTS = ROOT / "results" / "gcp" / "t33_manifests"
 SUMMARIES = ROOT / "results" / "gcp" / "e5_summaries"
+BILLED = ROOT / "results" / "gcp" / "billed_by_run.json"
 OUT = ROOT / "results" / "e8"
 SAMPLE_ORDER = ("t33_2m", "t33_5m", "t33_10m", "t33_full")
 # Effective price from the Billing "SKUs - this month" report, November 2026:
@@ -106,8 +109,25 @@ def billed_by_run(settings, gcloud):
         return {}
 
 
+def billed_costs(settings, gcloud):
+    """Billed cost per run: query the export when online and keep a copy, so the report can be
+    rebuilt offline or after the billing account becomes unreachable."""
+    cached = json.loads(BILLED.read_text(encoding="utf-8")).get("runs", {}) if BILLED.is_file() else {}
+    fresh = billed_by_run(settings, gcloud) if gcloud else {}
+    if fresh:
+        cached.update({run_id: {"billed_cost_vnd": cost, "billed_credits_vnd": credits}
+                       for run_id, (cost, credits) in fresh.items()})
+        BILLED.write_text(json.dumps({
+            "source": "BigQuery detailed usage cost export, SUM(cost) and SUM(credits) per run_id label",
+            "currency": "VND, list price before credits",
+            "queried_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "runs": dict(sorted(cached.items())),
+        }, indent=2) + "\n", encoding="utf-8")
+    return {run_id: (v["billed_cost_vnd"], v["billed_credits_vnd"]) for run_id, v in cached.items()}
+
+
 # --- tables ----------------------------------------------------------------------------------
-def run_row(record, summary, manifests, price):
+def run_row(record, summary, manifests, price, billed=None):
     sample = sample_of(record)
     manifest = manifests.get(sample, {})
     runtime = (summary or {}).get("runtime_seconds", {})
@@ -133,6 +153,7 @@ def run_row(record, summary, manifests, price):
         "pending_seconds": record.get("pending_seconds"), "running_seconds": record.get("running_seconds"),
         "wall_seconds": record.get("wall_seconds"), "dcu_hours": dcu,
         "est_cost_vnd": round(dcu * price) if isinstance(dcu, (int, float)) else "",
+        "billed_cost_vnd": billed if billed is not None else "",
         "evaluation_users": (summary or {}).get("evaluation_users", ""),
         "popularity_recall_at_10": _r((methods.get("popularity") or {}).get("recall_at_k"), 6),
         "als_plus_pop_recall_at_10": _r((methods.get("als_plus_popularity") or {}).get("recall_at_k"), 6),
@@ -258,6 +279,9 @@ def cost_runtime_chart(rows, path):
     points = [r for r in rows if r["job"] == "e5" and r["est_cost_vnd"] != "" and r["running_seconds"]]
     if len(points) < 2:
         return
+    # billed cost when the export has every run, otherwise the DCU estimate for all (never mixed)
+    use_billed = all(r["billed_cost_vnd"] != "" for r in points)
+    cost_key = "billed_cost_vnd" if use_billed else "est_cost_vnd"
     fig, ax = plt.subplots(figsize=(8, 4.6), dpi=150)
     names = {"t33_2m": "2M", "t33_5m": "5M", "t33_10m": "10M", "t33_full": "Full 20.6M", "e4_local_v1": "E4 1M"}
     x_max = max(float(r["running_seconds"]) for r in points)
@@ -265,19 +289,23 @@ def cost_runtime_chart(rows, path):
         mine = [r for r in points if r["profile"] == profile]
         if not mine:
             continue
-        ax.scatter([float(r["running_seconds"]) for r in mine], [float(r["est_cost_vnd"]) for r in mine], s=64,
+        ax.scatter([float(r["running_seconds"]) for r in mine], [float(r[cost_key]) for r in mine], s=64,
                    color=color, edgecolor="white", linewidth=2, label=f"{profile} profile ({mine[0]['vcpus']} vCPU)",
                    zorder=3)
         for sample in dict.fromkeys(r["sample"] for r in mine):  # one label per sample, beside its rightmost run
             runs = [r for r in mine if r["sample"] == sample]
             anchor = max(runs, key=lambda r: float(r["running_seconds"]))
-            x, y = float(anchor["running_seconds"]), float(anchor["est_cost_vnd"])
+            x, y = float(anchor["running_seconds"]), float(anchor[cost_key])
             text = names.get(sample, sample) + (f" ({len(runs)} runs)" if len(runs) > 1 else "")
             right_edge = x > 0.8 * x_max
             ax.annotate(text, (x, y), textcoords="offset points", xytext=(-8, 4) if right_edge else (8, 4),
                         ha="right" if right_edge else "left", fontsize=8, color=INK_2)
-    _style(ax, "Estimated cost vs running time per E5 run", "estimated cost (VND, DCU-hours x billed rate)",
-           "Running time excludes machine startup; cost estimate from Dataproc-reported DCU-hours")
+    if use_billed:
+        _style(ax, "Billed cost vs running time per E5 run", "billed cost (VND, list price before credits)",
+               "Billing export rows per run_id label (compute + shuffle storage); running time excludes start-up")
+    else:
+        _style(ax, "Estimated cost vs running time per E5 run", "estimated cost (VND, DCU-hours x billed rate)",
+               "Running time excludes machine startup; cost estimate from Dataproc-reported DCU-hours")
     ax.set_xlabel("running seconds", color=INK_2, fontsize=9)
     ax.legend(frameon=False, fontsize=8, loc="upper left", bbox_to_anchor=(1.01, 1.0), labelcolor=INK_2)
     fig.tight_layout()
@@ -300,15 +328,15 @@ def main(argv=None):
     gcloud = None if args.no_fetch else submit.find_gcloud()
     manifests = load_manifests()
     records = load_records()
+    billed = billed_costs(settings, gcloud)
     rows = [run_row(r, fetch_e5_summary(r, gcloud, settings) if r["job"] == "e5" else None, manifests,
-                    args.price_vnd_per_dcu_hour) for r in records]
+                    args.price_vnd_per_dcu_hour, billed.get(r["run_id"], (None, None))[0]) for r in records]
 
     order = {s: i for i, s in enumerate(SAMPLE_ORDER)}
     t33 = sorted([r for r in rows if r["job"] == "e5" and r["exp"] == "t33" and r["sample"] in order
                   and r["profile"] == "small"], key=lambda r: (order[r["sample"]], r["run_id"]))
     t34 = sorted([r for r in rows if r["job"] == "e5" and r["exp"] in ("t33", "t34") and r["sample"] == "t33_5m"],
                  key=lambda r: (r["profile"] != "small", r["run_id"]))
-    billed = {} if args.no_fetch else billed_by_run(settings, gcloud)
     cost = []
     for r in rows:
         cost_billed, credits = billed.get(r["run_id"], (None, None))

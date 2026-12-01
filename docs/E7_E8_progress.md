@@ -16,7 +16,7 @@ Project ID, bucket and billing details are kept out of Git, as with the other do
 | T32 Cloud model pipeline | **Done for the agreed scope** | `e5-run-all-validation-20261128-162243` SUCCEEDED; Popularity and coverage match local exactly, ALS within expected variation. Optional: run E6 locally on the cloud outputs; `tune` / `test-final` in the cloud |
 | T33 Benchmark increasing sizes | **Done** | Samples 2M / 5M / 10M / full (20.6M) built and validated on Dataproc; E5 run on each (small profile). [`results/e8/scalability.csv`](../results/e8/scalability.csv) |
 | T34 Two resource configurations | **Done** | 5M sample, 2 runs each on `small` (12 vCPU) and `large` (28 vCPU), sequential. [`results/e8/resource_benchmark.csv`](../results/e8/resource_benchmark.csv) |
-| T35 Billed cost + job evidence | **Done**, billed rows pending | Method in [billing_method.md](billing_method.md); per-run DCU usage for every batch. Billing export rows for the 2026-11-30 runs had not arrived by 2026-12-01; re-run `e8_report.py` to swap estimates for billed cost. |
+| T35 Billed cost + job evidence | **Done** | Method in [billing_method.md](billing_method.md); billed cost per batch from the billing export for all 14 batches, plus Dataproc DCU usage. [`results/e8/cost_report.csv`](../results/e8/cost_report.csv) |
 | T36 Performance–cost analysis | **Done** | [benchmark_findings.md](benchmark_findings.md): 5 findings from measured values |
 
 ---
@@ -171,7 +171,9 @@ All batches SUCCEEDED, one at a time, as `spark-runner`. Full analysis: [benchma
 | T33 E5 per size (small) | 4 × `e5-run-all-validation-*` | 694 / 1,219 / 2,376 / 5,769 s in-app; full data on 12 vCPU in 96 min |
 | T34 (5M, small vs large) | 3 more E5 runs | large 2.0× faster for +18% DCU; repeats within 6.3% |
 
-**Total E8 usage:** 52.14 DCU-hours ≈ ₫99,800 list price before shuffle storage (within the ₫250k approved); covered by trial credit.
+**Total E8 cost:** 52.14 DCU-hours, **₫108,130 billed** (list price, from the billing export; within the ₫250k approved). E7 + E8 together: ₫111,342. All covered by trial credit (₫0 paid).
+
+**Billing account incident (2026-12-01):** when checked on 2026-12-01 (it still worked at 18:05 UTC on 2026-11-30), the billing account showed as closed (`OPEN=False`, project billing disabled) and every bucket request returned 403. Nothing in our scripts changes billing; the cause was not visible from the CLI (Cloud Logging API is not enabled). By 14:55 UTC the same day the account was open again and billing re-enabled. A check afterwards found the bucket complete: all 14 run folders, the 4 T33 samples, `processed/e4`, `pilot` and `ratings_enriched`. Because of this, billed costs are now also saved in the repo (`results/gcp/billed_by_run.json`).
 
 **Main results:** run time grows faster than the data beyond 10M pairs because ALS Top-10 scoring compares every evaluated user with every item (≈ 330–350 s per 10¹¹ scores on 12 vCPU at all sizes; 68% of the full run). Usage is a fixed rate per running hour per vCPU, so cost = time × profile size; start-up (≈ 1 min) is not billed.
 
@@ -184,12 +186,11 @@ All batches SUCCEEDED, one at a time, as `spark-runner`. Full analysis: [benchma
 
 **Done on 2026-11-28 (owner approved):** billing export confirmed, empty project unlinked, `spark-runner` created, commits on `feature/e7-gcp`, bucket created, uploads verified, smoke and E5 batches run.
 
-**Done since:** billing export matched to the first two runs by `run_id` (₫3,212.05 = credit deducted); T33–T36 (section 7c).
+**Done since:** billing export matched to every run by `run_id` (first two: ₫3,212.05 = credit deducted); T33–T36 (section 7c).
 
 **Waiting on the owner:**
 1. OK to push `feature/e7-gcp` and open a PR.
 
 **Then:**
-- When the billing export has the 2026-11-30 rows: `python deployment/gcp/e8_report.py` to replace estimates with billed cost, and commit the refreshed CSVs.
 - Optional for T32: run E6 locally on the cloud E5 outputs; run `tune` and `test-final` in the cloud.
 - Tell the T33 teammate their builder now lives on this branch (`src/benchmark/t33/`).

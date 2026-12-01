@@ -28,7 +28,9 @@ gives the **billed cost of each batch**. `deployment/gcp/e8_report.py` runs this
 
 **Check:** the first two batches billed ₫409.41 + ₫2,802.64 = **₫3,212.05**, exactly the amount the Billing Console showed as deducted from the trial credit (₫7,754,701 → ₫7,751,489).
 
-Labelled lines cover **Dataproc compute (DCU) and shuffle storage**. That is why billed cost is about 8.5% above an estimate from DCU-hours alone.
+Labelled lines cover **Dataproc compute (DCU) and shuffle storage**. That is why billed cost is **8.3–8.6%** above an estimate from DCU-hours alone, for every one of the 14 batches (both profiles).
+
+The query result is saved in `results/gcp/billed_by_run.json` (run_id, cost, credits, query time), so the report can be rebuilt with `--no-fetch` without access to the billing account.
 
 ## 3. Per month: Billing Console reports by SKU (measured, not per batch)
 
@@ -52,7 +54,7 @@ These appear in the report as **unattributed** costs, never spread across batche
 | `cost_source` | States which of the above a row uses. |
 
 - Costs are **list prices before credits**; on the Free Trial the amount actually paid is ₫0.
-- **Billing delay:** Dataproc usage appears a few minutes after a batch ends; billing export lines take hours to a day. A row filled from an estimate is re-run with `e8_report.py` once the export catches up.
+- **Billing delay:** Dataproc usage appears a few minutes after a batch ends; billing export lines take hours to a day (the 2026-11-30 batches were not in the export the same evening and were all there by 2026-12-01 14:57 UTC). A row filled from an estimate is re-run with `e8_report.py` once the export catches up.
 - Prices are the rates actually billed to this project in `asia-southeast1`, not the public price list, and may differ in other regions.
 
 ## Reproduce
@@ -60,4 +62,5 @@ These appear in the report as **unattributed** costs, never spread across batche
 ```powershell
 python deployment/gcp/submit.py record <run_id>     # refresh a batch's state and usage
 python deployment/gcp/e8_report.py                  # rebuild results/e8/*.csv (queries the billing export)
+python deployment/gcp/e8_report.py --no-fetch       # same, offline, from the saved summaries and billed costs
 ```
