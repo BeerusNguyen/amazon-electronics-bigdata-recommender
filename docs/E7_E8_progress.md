@@ -1,6 +1,6 @@
 # E7 / E8 progress log
 
-**Date:** 2026-11-28, last updated 2026-12-01 (E8 runs finished) · **Branch:** `feature/e7-gcp` (committed locally; GitHub has `fefbb52`) · **Scope:** E7 GCP Deployment (T29–T32), E8 Benchmark & Cost (T33–T36)
+**Date:** 2026-11-28, last updated 2026-12-01 (E7 and E8 finished) · **Branch:** `feature/e7-gcp`, merged into `main` on 2026-12-01 (`fe25111`) · **Scope:** E7 GCP Deployment (T29–T32), E8 Benchmark & Cost (T33–T36)
 
 Project ID, bucket and billing details are kept out of Git, as with the other docs: they are in the owner's local `.env`, and the project ID is written `<PROJECT_ID>` below.
 
@@ -54,7 +54,18 @@ Done in this order:
 | `ratings_enriched` (E3 + metadata, 2 GB)? | Uploaded only when needed: product titles for the demo (T37), or as the stated source of T33 samples if the original CSV stays unavailable. |
 | When is the original `Electronics.csv` needed? | For T33 samples. It is not on the owner's laptop. |
 
-**Check of `ratings_enriched`:** 20,553,480 rows in 11 files (complete); 0 duplicate pairs; 9,838,676 users and 756,489 products (identical to the E2 profile); no empty IDs; ratings 1–5; dates 1997-12-04 to 2018-10-05; 99.95% of rows have metadata. It differs from E4's rule on at most about 14,600 pairs (0.07%).
+**Check of `ratings_enriched`:** 20,553,480 rows in 11 files (complete); 0 duplicate pairs; 9,838,676 users and 756,489 products (identical to the E2 profile); no empty IDs; ratings 1–5; dates 1997-12-04 to 2018-10-05; 99.95% of rows have metadata. It differs from E4's rule on at most **14,611 pairs (0.07%)**: the E2 profile counts 440,873 rows that repeat a user–item pair, of which 426,262 are exact copies, so only 14,611 extra distinct ratings exist that could make the two rules choose differently.
+
+**Rating policy across epics (decided 2026-12-01: keep both, no reruns).**
+
+| Data | Policy | How |
+| --- | --- | --- |
+| E3 `ratings_enriched` | Latest | Cleans the original data, keeps each user's most recent rating |
+| E4 split | Earliest | Reads the original CSV itself (not E3's output); drops pairs with conflicting scores at the first timestamp (68 in the main split) |
+| E5, E6, E7 T32 | Earliest | Inherited: they read the E4 split; E7 uploaded the same files (checksums match) |
+| E8 (T33 samples and runs) | Latest | Inherited from `ratings_enriched`; recorded in every sample manifest |
+
+Why not unify: E8 measures time and cost, which depend on data volume; the rules differ on at most 0.07% of pairs, below the 6.3% run-to-run variation measured in T34. E8 also samples different users and sizes by design, so its Recall/NDCG would not be comparable with E5/E6 even under one rule. E4's rule cannot be re-applied to `ratings_enriched` (earlier ratings are gone); making E8 earliest would need the original CSV and a full E8 rerun (≈ ₫110k). The report states the difference as a limitation and does not compare E8 quality metrics with E5/E6.
 
 ## 4. Problems found and their status
 
@@ -179,8 +190,12 @@ All batches SUCCEEDED, one at a time, as `spark-runner`. Full analysis: [benchma
 
 ## 8. Notes for other teammates
 
-- **E5 owner:** `feature/e5-cli-top10` deletes `src/splitting/results/` (E4 result files) and lacks `configs/e5.json`. Both show up in this branch's diff.
-- **Everyone:** this branch moves `requirements.txt` to **PySpark 3.5.3**. Use Python 3.10 and JDK 17. Please confirm in the PR review.
+- **Everyone:** `main` now uses **PySpark 3.5.3**: run `pip install -r requirements.txt` after pulling; use Python 3.10 and JDK 17. On Windows also set `SPARK_LOCAL_HOSTNAME=localhost` and `PYSPARK_PYTHON` to your venv's python (otherwise Spark tests fail with "Python worker failed to connect back").
+- **T33 teammate:** your sample builder is in `main` under `src/benchmark/t33/`, made fully distributed (see [T33_SAMPLE_BUILDER.md](T33_SAMPLE_BUILDER.md)). `feature/t33-sample-builder` is superseded and conflicts with `main` in 7 files; don't merge it, close it.
+- **E6 owner:** `feature/e6-evaluation` (1 commit, 44 files) is not in `main` yet. It conflicts only in `.gitignore`; open a PR when ready.
+- **E3 owner:** `src/etl/test_metadata.py::test_profile_counts` fails on `main`: the metadata profile has no `removed_by_cleaning_top10` key.
+- **E4 / E5 owners:** E4's 8 result files in `src/splitting/results/` (present at E4's commit `7939d2b`) are no longer in `main`; they were removed with the E5 merge. Restore with `git checkout 7939d2b -- src/splitting/results` if the report needs them.
+- **E5 owner:** `run_e5.py`/`als.py` now accept `gs://` paths and `--print-users N` (default unchanged: all users).
 
 ## 9. Next steps
 
@@ -188,9 +203,10 @@ All batches SUCCEEDED, one at a time, as `spark-runner`. Full analysis: [benchma
 
 **Done since:** billing export matched to every run by `run_id` (first two: ₫3,212.05 = credit deducted); T33–T36 (section 7c).
 
-**Waiting on the owner:**
-1. OK to push `feature/e7-gcp` and open a PR.
+**Done 2026-12-01:** `feature/e7-gcp` merged into `main` (`fe25111`). E7 (T29–T32) and E8 (T33–T36) are complete.
 
-**Then:**
-- Optional for T32: run E6 locally on the cloud E5 outputs; run `tune` and `test-final` in the cloud.
-- Tell the T33 teammate their builder now lives on this branch (`src/benchmark/t33/`).
+**Left for the team:** the items in section 8, plus E9 (demo from T37) and the final report and slides, which are not in the repo yet.
+
+**Optional, not required by the tickets:** run E6 locally on the cloud E5 outputs; run `tune` and `test-final` in the cloud.
+
+**After grading:** delete the bucket (or the whole GCP project). All evidence needed for the report is in the repo; the trial credit ends around 2027-02-26.

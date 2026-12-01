@@ -107,7 +107,7 @@ Evaluation users grow in proportion to the sample and ALS coverage stays at 38.5
 ## Limitations
 
 - **One run per size in T33.** T34's repeats on the 5M sample differ by up to 6.3%, so size-to-size changes much larger than that (all of Finding 1) are meaningful; small ones would not be.
-- **Data rule:** samples keep the **latest** rating per pair (E3), not E4's earliest. The E4-split cloud run (1.03M pairs, 389 s in-app) is not on the same curve.
+- **Data rule:** samples keep the **latest** rating per pair (from E3's `ratings_enriched`), while E4–E7 use E4's **earliest** rating, taken from the original CSV. The two rules can differ on at most 14,611 of 20,553,480 pairs (0.07%, from the E2 profile), far below the 6.3% run-to-run variation, so the time and cost results are unaffected. Because E8 also samples different users and sizes, its Recall/NDCG must not be compared with E5/E6. The E4-split cloud run (1.03M pairs, 389 s in-app) is not on the same curve.
 - **Quota:** 32 vCPU per project, so the largest profile is 28 vCPU and benchmark jobs cannot overlap.
 - **No Spark UI metrics** (spill, GC, task skew): Dataproc Serverless keeps them only with a persistent history server, which was not set up. Explanations above rest on stage timers and counts, not on memory metrics.
 - **Validation phase only;** `tune` and `test-final` were not benchmarked.
