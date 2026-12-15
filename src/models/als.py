@@ -18,6 +18,7 @@ class ALSConfig:
     seed: int = 42
     implicit_prefs: bool = False
     alpha: float = 1.0
+    rating_encoding: str = "raw"
 
     def __post_init__(self):
         if isinstance(self.rank, bool) or not isinstance(self.rank, int) or self.rank < 1:
@@ -29,6 +30,10 @@ class ALSConfig:
             raise ValueError("ALS reg_param must be non-negative")
         if not math.isfinite(self.alpha) or self.alpha <= 0:
             raise ValueError("ALS alpha must be positive")
+        if self.rating_encoding not in {"raw", "positive_binary", "signed"}:
+            raise ValueError("Unsupported ALS rating encoding")
+        if self.rating_encoding != "raw" and not self.implicit_prefs:
+            raise ValueError("ALS rating encoding requires implicit feedback")
         if not isinstance(self.implicit_prefs, bool):
             raise ValueError("ALS implicit_prefs must be a boolean")
 
@@ -44,6 +49,7 @@ class ALSConfig:
             seed=int(values.get("seed", 42)),
             implicit_prefs=implicit_prefs,
             alpha=float(values.get("alpha", 1.0)),
+            rating_encoding=values.get("rating_encoding", "raw"),
         )
 
 
@@ -69,6 +75,10 @@ def train_als(spark, history, user_map, item_map, config=None, model_path=None):
     if not isinstance(settings, ALSConfig):
         settings = ALSConfig.from_dict(settings)
     indexed = map_history_to_indices(history, user_map, item_map)
+    if settings.rating_encoding == "positive_binary":
+        indexed = indexed.where(F.col("rating") >= 4).withColumn("rating", F.lit(1.0).cast("float"))
+    elif settings.rating_encoding == "signed":
+        indexed = indexed.withColumn("rating", (F.col("rating") - 3).cast("float"))
     estimator = ALS(
         userCol="user_idx",
         itemCol="item_idx",
