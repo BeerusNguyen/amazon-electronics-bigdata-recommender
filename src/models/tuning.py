@@ -7,7 +7,7 @@ def expand_parameter_grid(grid):
     """Expand a mapping of parameter names to non-empty candidate lists."""
     if not grid:
         raise ValueError("ALS parameter grid must not be empty")
-    allowed = {"rank", "max_iter", "reg_param", "seed", "implicit_prefs", "alpha"}
+    allowed = {"rank", "max_iter", "reg_param", "seed", "implicit_prefs", "alpha", "rating_encoding"}
     unknown = set(grid) - allowed
     if unknown:
         raise ValueError(f"Unknown ALS grid parameters: {sorted(unknown)}")
