@@ -1,0 +1,28 @@
+{
+  "top_k": 10,
+  "candidate_pool": 100,
+  "candidate_multiplier": 5,
+  "relevance_threshold": 4,
+  "als": {
+    "rank": 16,
+    "max_iter": 10,
+    "reg_param": 0.05,
+    "seed": 42,
+    "implicit_prefs": true,
+    "alpha": 1.0,
+    "rating_encoding": "raw"
+  },
+  "tuning_grid": {
+    "rank": [
+      8,
+      16
+    ],
+    "max_iter": [
+      5
+    ],
+    "reg_param": [
+      0.05,
+      0.1
+    ]
+  }
+}

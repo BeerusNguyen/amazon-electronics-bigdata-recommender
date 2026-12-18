@@ -1,5 +1,7 @@
 # E6 — Model Evaluation (T25–T28)
 
+[ALS v2 — Final Test](ALS_V2_FINAL_TEST.md) là bản cập nhật sau Final Test ngày 15/12/2026. Bảng và biểu đồ dưới đây lưu kết quả Explicit ALS v1.
+
 Tài liệu này mô tả cách E6 đánh giá ba phương án gợi ý Top‑10 của E5 (Popularity, ALS, ALS + Popularity fallback), cách kiểm chứng độ tin cậy của chính phép đánh giá, kết quả đo thật trên cohort Main của E4 và cách đọc từng biểu đồ.
 
 Mọi con số trong tài liệu đều sinh từ code trong repo và có file nguồn đi kèm (cột "Nguồn"). Không có số nào được ước lượng bằng tay.

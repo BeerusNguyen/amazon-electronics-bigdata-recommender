@@ -1,0 +1,21 @@
+{
+  "phase": "validation",
+  "selection": "Best NDCG@10, then Recall@10, at seed 42",
+  "chosen_trial": "rank16-iter10-reg5",
+  "config": {
+    "rank": 16,
+    "max_iter": 10,
+    "reg_param": 0.05,
+    "seed": 42,
+    "implicit_prefs": true,
+    "alpha": 1.0,
+    "rating_encoding": "raw"
+  },
+  "diagnostic_seeds": [
+    42,
+    7,
+    2026
+  ],
+  "created_utc": "2026-12-15T05:33:32.730317+00:00",
+  "code_revision": "f56c6af64c46baeb5b510af3761b61546d9b606a"
+}

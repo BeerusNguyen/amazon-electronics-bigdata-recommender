@@ -1,5 +1,7 @@
 # E5 — Popularity, Spark ALS và Cold-start Fallback
 
+Kết quả mới nhất và cấu hình Implicit RAW đã khóa nằm trong [ALS v2 — Final Test](ALS_V2_FINAL_TEST.md). Nội dung E5 bên dưới mô tả triển khai Explicit ALS v1.
+
 Tài liệu này mô tả cách chạy và tái lập Epic E5 của dự án **Amazon Electronics Big Data Recommender**.
 E5 cung cấp ba phương án xếp hạng Top‑10:
 

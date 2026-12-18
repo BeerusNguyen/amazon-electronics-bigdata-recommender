@@ -1,5 +1,7 @@
 # Model findings (E6, T28)
 
+For the latest results and subgroup audit, see [ALS v2 Final Test](ALS_V2_FINAL_TEST.md). This page records the historical Explicit ALS v1 comparison.
+
 Scope: Amazon Electronics, E4 Main cohort (5% of users, seed 42), chronological split (Validation from 2017‑02‑01, Test from 2017‑10‑01). K = 10, relevant = held‑out rating ≥ 4, seen items excluded, candidate catalog = history items. Test history = Train + Validation. The ALS configuration evaluated on Test (rank 8, maxIter 5, regParam 0.05, explicit feedback, seed 42) was locked on Validation by E5 before Test was read. Every number below is traceable to a file under `results/e6/`.
 
 ## Main result (Test, 75,009 target users, 55,347 users with a relevant target)

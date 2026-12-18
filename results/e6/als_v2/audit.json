@@ -1,0 +1,154 @@
+{
+  "status": "PASS",
+  "producer": {
+    "git_revision": "f56c6af64c46baeb5b510af3761b61546d9b606a",
+    "python": "3.12.10",
+    "pyspark": "3.5.3",
+    "spark_master": "local[2]"
+  },
+  "e4_snapshot_sha256": {
+    "audit/cold_start.csv": "5b0409b942a7951654d5682b0eb5a56305cde88151761c0c41ec5ce2d9075c11",
+    "audit/snapshot_manifest.json": "de2b28c951d1b74088be11745b01afdf54122dee492a154073484408246b30c1",
+    "audit/test/item_id_map.parquet": "d569bcffa17255daf98d5700e9af3ea8386e3a2f2fa9c9e490aa73497c1830bf",
+    "audit/test/user_id_map.parquet": "364a6fe403edb7682a2fd8cee8e47d3dda0b844b83c5441db7b9731d58299c94",
+    "audit/validation/item_id_map.parquet": "8e50616125455badd31622ba2da791616b9c1b2f6e9cb9a772743c640a1e6c93",
+    "audit/validation/user_id_map.parquet": "58ac565e413a6a7b982e166e4692539f8fd3e14b88875577a0e0ec5cd07dfc21",
+    "split_manifest.json": "32b6fd7def722d791427f5d7c3d25596d15dd7fbf524ef24b7ec1a2ea5290e2f",
+    "split_statistics.csv": "87933f9ecea0ccec03c88d09c4c4b44ab597c50106b3324b89e93ce8cc4c8343",
+    "test.parquet": "f3d4fb7cdf1ad421d8a913be062f9a99d150c103db865665e0848769f56c9044",
+    "train.parquet": "3a2ec640d080d17e2a65a142b798a1d29314d7e85aadf4eb06cbb6c1bc29727d",
+    "validation.parquet": "1022d0bac30daacc4fadde34044f7345a27a02a6bf82800492aa691ff662233b"
+  },
+  "record_sha256": {
+    "final/final-comparison.csv": "d1141d9e31454be35cdc78345be8c45941302a0eec5adbffa3309efe1d259d74",
+    "final/final-test.log": "1ff1b6950f891fc76b04fc31c2a004c14e56b75fd6f27fdd63303e41bfc42514",
+    "final/finish.log": "62ca351ce9552f3d23a4ae2a5c4cdcba09112460f9a7acdb9f23b9c7c0899153",
+    "final/grid/rank16-iter10-reg10.json": "5e2f2d45357448d0c8f070fec6e532052f1ba325e4a6ae1367b3d72b0cab41b2",
+    "final/grid/rank16-iter10-reg2.json": "b26a7a63894db2cbcdc8e695f1754cfe114a2e161df717c78a9b4482155249bb",
+    "final/grid/rank16-iter10-reg5.json": "0f2d319b54f418c3bf8b62d39920b2c5b75dbfa58d25640c1cb120ac83d231e6",
+    "final/grid/rank16-iter5-reg10.json": "ff6171d2cba0d9dad859d96ba9979f0a46d1bf45ab58c5b7ea4ed9fece410148",
+    "final/grid/rank16-iter5-reg2.json": "43c0ee574b7c73e677ccd69f36c053f146e72188fbdb868c1b9e93fd9dc1005b",
+    "final/grid/rank16-iter5-reg5.json": "1d011695679c33a130a526703256bcbbdeff33d547b86678f943d454a0f018ac",
+    "final/grid/rank8-iter10-reg10.json": "93c4169eec334d2266b2c93231058ab1022382db94106486e21c0d48cba9c91d",
+    "final/grid/rank8-iter10-reg2.json": "5b333ed5698c6249f8f751b0ddd26835de6b4c6c5418c745e1f37d60b89adc6d",
+    "final/grid/rank8-iter10-reg5.json": "a158eef7bf00a6641bc8d4a33b1a368ede1bb35d23c278d880f948bf80be49fa",
+    "final/grid/rank8-iter5-reg10.json": "9ed8940283a79603fa9b85fef1e528f2f16370580154e48ecfc2ed4ed7a46e4e",
+    "final/grid/rank8-iter5-reg2.json": "782fb44cfef29be96fb475054b4555b83fde457163a4eb603a2fee006e6766c2",
+    "final/grid-plan.json": "c8bb3cf28ab6b9041e322c21b65ab4cb190cde48cfdf4f6ef59162a18178e4a3",
+    "final/grid-to-run.json": "3be83153570bfb041c30f10ad054eceb0d5ceb0dd2fb354d88be838d89740871",
+    "final/grid.log": "c44528bddeed9e7dc4bec8af00dfc7f2e17607af492f89032f68235e67ff4dc4",
+    "final/locked-validation.json": "5a693cfd8a1a93d26921fc94b4db5c58249384bbc83562b50e37d5ca7485a006",
+    "final/ranked-validation.json": "fe074d27ef477cd0da2a5eb9c1385529847e55ce05ca8e9f95658f77209f9e93",
+    "final/reused-baseline.json": "771d2c4dcccffbd5729377de58b1bec48ab5246e1b8b5f0dad23dcc6bd7d4acc",
+    "final/seed-plan.json": "0ce4db866a45a465edcce39250b983a1b38f34f299d535dc04db6500da718f4e",
+    "final/seed-summary.json": "24740cb1d65e2a0a212f41d27040784e0fdc671883c25a48f820adb5818da2bf",
+    "final/seeds/seed-2026.json": "edc8c48d8bd6d86bbbc77802c0e78ae6bab108ea3d5f1fbc968b8ee504af3337",
+    "final/seeds/seed-7.json": "49f51c95e01d755f93a793f9c2fbba2eb2f44433b14a30707772e1b811e6c94c",
+    "final/seeds.log": "1b8ebfc0492daaa401adfea1cf0857a608f5199aa2a42ed5fadd7d2989ab3643",
+    "final/test/final-raw-per-user.parquet": "c5b2e15782e8c34f330f16fee382fde74032154468e069233c779670e7b05ab4",
+    "final/test/final-raw-recommendations.parquet": "3e65ce65135daa2a1196b959677c924f2ef849a8946a85c563ce7f767d031309",
+    "final/test/final-raw.json": "0a9a671398558696bfaf45574b4dfdde90e57b4264a32627018752c63453388d",
+    "final/test/hybrid-per-user.parquet": "1a8bd1e0a6406482d72b1eed5a08fdeed61b998f3e37295df8c9e57eac023fdb",
+    "final/test/hybrid-recommendations.parquet": "4f39047d512ad764e5c8ed1a67bbc12971b93378bc9348611a77a5fcf08368e2",
+    "final/test/hybrid.json": "f3394764df85330f06d721c0dd1e894e2ef79965fda7e39ad6a3ee92fbee9443",
+    "final/test/popularity-per-user.parquet": "90a76332986b3610b81b745e54da456d0f8d08a1e344240bbc97dbd823ff2bf8",
+    "final/test/popularity-recommendations.parquet": "a67b3e84a2e27621c130f869f5929b5b849efed676951974b9e016f455137556",
+    "final/test/popularity.json": "223ebbe99f9dc15a4d3331270dcc21c3fd30680ef8c6eeabed654c1fb82c4d1f",
+    "final/test/random-per-user.npz": "5b0a9d39f34e9b54204b0ceee7019f73de3d71ee3aaf5bdc40c5cb8a73878925",
+    "final/test/random_test.csv": "e50e8f513b89079d0b05a0b0879a1fa13dcb4365fc09a745205c79184d0f63c0",
+    "validation/comparison.csv": "4032de84240c88b75d102b7d940e8809b9851d6df726a2d1856e924de339811c",
+    "validation/input-checksums.json": "09b6550213855e8d1142f224c5e2288d8e1437f648388277f98afeefc433226d",
+    "validation/raw-1.json": "771d2c4dcccffbd5729377de58b1bec48ab5246e1b8b5f0dad23dcc6bd7d4acc",
+    "validation/positive-binary-1.json": "2455f48e82d02d115041101680a347eb76f12bf4b8547e838b80157894e60053",
+    "validation/requirements-local.txt": "33af24c4ddb001556b8a099ca3a5490bf5cf0971a25f08ad7da2dff1fe084bf9",
+    "validation/Ket_qua_ALS_Validation.md": "50f18e1603056f63d34bec37e25c1c9ef5fda5c12740de6af302e1143cb59e8c"
+  },
+  "validation": {
+    "trials": 12,
+    "reused_baseline_revision": "9176d06821afebeee245fd99ed57571c665e1495",
+    "target_users": 73221,
+    "scored_users": 55265,
+    "encoding_coverage": {
+      "raw-1": {
+        "target_users_with_fit_history": 28287,
+        "recommendation_coverage": 0.38632359568976116
+      },
+      "positive-binary-1": {
+        "target_users_with_fit_history": 24740,
+        "recommendation_coverage": 0.3378812089427896
+      }
+    },
+    "targets_losing_all_fit_history": 3547
+  },
+  "test": {
+    "temporal_integrity": {
+      "history_end": "2017-09-30",
+      "held_out_start": "2017-10-01",
+      "ordered": true,
+      "shared_pairs": 0
+    },
+    "models": {
+      "final-raw": {
+        "recall_at_10": 0.002073276799343017,
+        "ndcg_at_10": 0.0011257252272857026,
+        "users_hit": 190,
+        "target_users": 75009,
+        "scored_users": 55347,
+        "user_coverage": 0.38576704128837874,
+        "full_k_coverage": 0.38576704128837874,
+        "integrity": {
+          "duplicate_user_item": 0,
+          "duplicate_user_rank": 0,
+          "non_contiguous_rank_users": 0,
+          "lists_longer_than_k": 0,
+          "seen_items_recommended": 0,
+          "items_outside_history_catalog": 0,
+          "held_out_only_items_recommended": 0,
+          "users_outside_target_set": 0,
+          "null_keys": 0
+        }
+      },
+      "hybrid": {
+        "recall_at_10": 0.007607422963062599,
+        "ndcg_at_10": 0.00490200747173305,
+        "users_hit": 559,
+        "target_users": 75009,
+        "scored_users": 55347,
+        "user_coverage": 1.0,
+        "full_k_coverage": 1.0,
+        "integrity": {
+          "duplicate_user_item": 0,
+          "duplicate_user_rank": 0,
+          "non_contiguous_rank_users": 0,
+          "lists_longer_than_k": 0,
+          "seen_items_recommended": 0,
+          "items_outside_history_catalog": 0,
+          "held_out_only_items_recommended": 0,
+          "users_outside_target_set": 0,
+          "null_keys": 0
+        }
+      },
+      "popularity": {
+        "recall_at_10": 0.008577104243536028,
+        "ndcg_at_10": 0.0059358836914761215,
+        "users_hit": 617,
+        "target_users": 75009,
+        "scored_users": 55347,
+        "user_coverage": 1.0,
+        "full_k_coverage": 1.0,
+        "integrity": {
+          "duplicate_user_item": 0,
+          "duplicate_user_rank": 0,
+          "non_contiguous_rank_users": 0,
+          "lists_longer_than_k": 0,
+          "seen_items_recommended": 0,
+          "items_outside_history_catalog": 0,
+          "held_out_only_items_recommended": 0,
+          "users_outside_target_set": 0,
+          "null_keys": 0
+        }
+      }
+    },
+    "cold_hybrid_lists_match_popularity": true
+  }
+}

@@ -350,6 +350,8 @@ def parse_args(argv=None):
     e5.add_argument("--data", default="processed/e4/local-v1", help="E4 split prefix (bucket-relative or gs://)")
     e5.add_argument("--tuned-from", metavar="RUN_ID",
                     help="test-final only: copy tuning/best_validation.json from this tune run")
+    e5.add_argument("--config", type=Path, default=ROOT / "configs" / "e5.json",
+                    help="E5 configuration JSON to upload with the batch")
     e5.add_argument("--print-users", type=int, default=20)
     e5.add_argument("--shuffle-partitions", type=int, default=24)
     build = sub.choices["t33-build"]
@@ -437,9 +439,12 @@ def main(argv=None):
         data_uri = to_uri(args.data)
         output_uri = f"gs://{bucket}/runs/{run_id}/e5"
         main_file = ROOT / "deployment" / "gcp" / "entry_e5.py"
-        extra_files = [ROOT / "configs" / "e5.json"]
+        config_path = args.config.resolve()
+        if not config_path.is_file() or config_path.suffix.lower() != ".json":
+            raise SystemExit("--config must point to an existing E5 JSON file")
+        extra_files = [config_path]
         job_args = [args.e5_action, "--phase", args.phase, "--data-dir", data_uri, "--out", output_uri,
-                    "--config", "e5.json", "--run-id", run_id,
+                    "--config", config_path.name, "--run-id", run_id,
                     "--shuffle-partitions", str(args.shuffle_partitions),
                     "--print-users", str(args.print_users)]
         version_source = data_uri

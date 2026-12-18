@@ -16,7 +16,10 @@ from src.evaluation.per_user_metrics import (
 def spark():
     from pyspark.sql import SparkSession
     session = (SparkSession.builder.master("local[1]").appName("e6-parity")
-               .config("spark.sql.shuffle.partitions", "2").getOrCreate())
+               .config("spark.sql.shuffle.partitions", "2")
+               .config("spark.sql.execution.arrow.pyspark.enabled", "true")
+               .config("spark.sql.execution.arrow.pyspark.fallback.enabled", "false")
+               .getOrCreate())
     session.sparkContext.setLogLevel("ERROR")
     yield session
     session.stop()

@@ -104,24 +104,28 @@ def test_spark_metrics_report_warm_cold_and_history_cohorts():
     from pyspark.sql import SparkSession
 
     spark = (SparkSession.builder.master("local[1]")
-             .appName("e5-cohort-metrics-test").getOrCreate())
+             .appName("e5-cohort-metrics-test")
+             .config("spark.sql.execution.arrow.pyspark.enabled", "true")
+             .config("spark.sql.execution.arrow.pyspark.fallback.enabled", "false")
+             .getOrCreate())
     spark.sparkContext.setLogLevel("ERROR")
     try:
-        history = spark.createDataFrame([
+        # Keep test inputs on the JVM as with production Parquet inputs.
+        history = spark.createDataFrame(pd.DataFrame([
             ("warm_1_4", "a"), ("warm_1_4", "b"),
             ("warm_5_plus", "a"), ("warm_5_plus", "b"),
             ("warm_5_plus", "c"), ("warm_5_plus", "d"),
             ("warm_5_plus", "e"),
-        ], ["user_id", "product_id"])
-        held_out = spark.createDataFrame([
+        ], columns=["user_id", "product_id"]))
+        held_out = spark.createDataFrame(pd.DataFrame([
             ("warm_1_4", "a", 5), ("warm_1_4", "new", 4),
             ("warm_5_plus", "new2", 5), ("cold", "a", 4),
-        ], ["user_id", "product_id", "rating"])
+        ], columns=["user_id", "product_id", "rating"]))
         users = held_out.select("user_id").distinct()
-        recommendations = spark.createDataFrame([
+        recommendations = spark.createDataFrame(pd.DataFrame([
             ("warm_1_4", "a", 1), ("warm_5_plus", "new2", 1),
             ("cold", "a", 1),
-        ], ["user_id", "product_id", "rank"])
+        ], columns=["user_id", "product_id", "rank"]))
 
         overall = ranking_metrics_spark(recommendations, held_out, users, k=1)
         warm_user = users.where("user_id = 'warm_1_4'")

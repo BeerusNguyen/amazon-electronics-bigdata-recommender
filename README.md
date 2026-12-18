@@ -57,4 +57,4 @@ Set `JAVA_HOME` to the location of your installed JDK 17 as needed. If Spark wri
 
 ## Current status
 
-This is the **T02 repository scaffold**, not a completed recommender. E3 and other Epic implementation will be committed separately by their owners.
+The [E5/E6 ALS v2 Final Test](docs/ALS_V2_FINAL_TEST.md) records the locked configuration, verified ranking and coverage results, and the commands to replay the audit.
