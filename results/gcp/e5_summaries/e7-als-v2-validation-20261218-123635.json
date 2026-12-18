@@ -1,0 +1,55 @@
+{
+  "run_id": "e7-als-v2-validation-20261218-123635",
+  "code_sha": "e6eb0a860089eb57e9d821fad5a5be9f08946c3e",
+  "als_config": {
+    "rank": 16,
+    "max_iter": 10,
+    "reg_param": 0.05,
+    "seed": 42,
+    "implicit_prefs": true,
+    "alpha": 1.0,
+    "rating_encoding": "raw"
+  },
+  "mapping_validated": true,
+  "als_model_reloaded_for_generation": true,
+  "runtime_seconds": {
+    "popularity_baseline": 119.604855694,
+    "als_training_and_save": 154.05568083500003,
+    "als_generation_and_evaluation": 186.85699816599993,
+    "generation_stages": {
+      "als_candidate_generation": 109.12998310200004,
+      "seen_filtering_and_ranking": 7.675851633999969,
+      "popularity_fallback": 9.96117203700004,
+      "final_assembly": 4.180984949000049,
+      "metric_computation": 29.980707205000044,
+      "output_writing": 7.652403473000049
+    },
+    "total": 460.954097916
+  },
+  "validation_metrics": {
+    "popularity": {
+      "recall_at_10": 0.005992012763367077,
+      "ndcg_at_10": 0.0023527430154639695,
+      "user_coverage": 1.0,
+      "full_k_coverage": 1.0,
+      "evaluation_users": 73221,
+      "relevant_users": 55265
+    },
+    "als": {
+      "recall_at_10": 0.001785817749714575,
+      "ndcg_at_10": 0.001026882357282374,
+      "user_coverage": 0.38632359568976116,
+      "full_k_coverage": 0.38632359568976116,
+      "evaluation_users": 73221,
+      "relevant_users": 55265
+    },
+    "als_plus_popularity": {
+      "recall_at_10": 0.005487776345819557,
+      "ndcg_at_10": 0.0024582516019615174,
+      "user_coverage": 1.0,
+      "full_k_coverage": 1.0,
+      "evaluation_users": 73221,
+      "relevant_users": 55265
+    }
+  }
+}

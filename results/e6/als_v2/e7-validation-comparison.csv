@@ -1,0 +1,13 @@
+run_id,method,metric,local,gcp,gcp_minus_local,delta_pct
+e7-als-v2-validation-20261218-123635,popularity,recall_at_10,0.005992012763367072,0.005992012763367077,4.336808689942018e-18,7.237649286155808e-14
+e7-als-v2-validation-20261218-123635,popularity,ndcg_at_10,0.00235274301546398,0.0023527430154639695,-1.0408340855860843e-17,-4.4239174391123347e-13
+e7-als-v2-validation-20261218-123635,popularity,user_coverage,1.0,1.0,0.0,0.0
+e7-als-v2-validation-20261218-123635,popularity,full_k_coverage,1.0,1.0,0.0,0.0
+e7-als-v2-validation-20261218-123635,als,recall_at_10,0.001785817749714575,0.001785817749714575,0.0,0.0
+e7-als-v2-validation-20261218-123635,als,ndcg_at_10,0.001026882357282374,0.001026882357282374,0.0,0.0
+e7-als-v2-validation-20261218-123635,als,user_coverage,0.38632359568976116,0.38632359568976116,0.0,0.0
+e7-als-v2-validation-20261218-123635,als,full_k_coverage,0.38632359568976116,0.38632359568976116,0.0,0.0
+e7-als-v2-validation-20261218-123635,als_plus_popularity,recall_at_10,,0.005487776345819557,,
+e7-als-v2-validation-20261218-123635,als_plus_popularity,ndcg_at_10,,0.0024582516019615174,,
+e7-als-v2-validation-20261218-123635,als_plus_popularity,user_coverage,,1.0,,
+e7-als-v2-validation-20261218-123635,als_plus_popularity,full_k_coverage,,1.0,,

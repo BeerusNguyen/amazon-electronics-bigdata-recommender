@@ -65,3 +65,17 @@ Cấu hình E7 dùng cùng tham số từ [lần khóa trên Validation](../resu
 ```powershell
 python deployment/gcp/submit.py e5 --e5-action run-all --phase validation --profile small --config configs/e5_implicit_v2.json --label exp=e7-als-v2
 ```
+
+### Kết quả E7 trên Dataproc
+
+Batch `e7-als-v2-validation-20261218-123635` hoàn tất với trạng thái **SUCCEEDED**. Cả 11 đối tượng E4 trên GCS khớp kích thước và MD5 của snapshot đã kiểm tra. Batch chạy từ commit `e6eb0a8` với runtime 2.2.94 và cấu hình small 12 vCPU. Tổng thời gian là **588.6 giây**, bao gồm 86.8 giây chờ. Dataproc báo xấp xỉ **1.6491 DCU-giờ**.
+
+| Mô hình trên Validation | Recall@10 local | Recall@10 GCP | NDCG@10 local | NDCG@10 GCP |
+| --- | ---: | ---: | ---: | ---: |
+| Implicit ALS RAW | 0,00178582 | 0,00178582 | 0,00102688 | 0,00102688 |
+| Popularity | 0,00599201 | 0,00599201 | 0,00235274 | 0,00235274 |
+| ALS + Popularity fallback | — | 0,00548778 | — | 0,00245825 |
+
+Recall và NDCG của ALS RAW trùng kết quả local. Popularity trùng đến sai số dấu phẩy động. Độ phủ ALS RAW là 38,63% ở cả hai môi trường. Hai lần chạy chấm cùng 55.265 người có sản phẩm liên quan trên 73.221 người mục tiêu. Cột local của Hybrid để trống vì lưới local lưu kết quả ALS thuần cho cấu hình khóa.
+
+[Bảng so sánh](../results/e6/als_v2/e7-validation-comparison.csv) · [Hồ sơ batch](../results/gcp/runs/e7-als-v2-validation-20261218-123635.json) · [Kiểm tra đầu vào GCS](../results/gcp/uploads/e7-als-v2-validation-20261218-123635-input-preflight.json)
